@@ -1,14 +1,7 @@
-path: ./data
+path: data/filtered
 train: train/images
 val: valid/images
 test: test/images
 
 nc: 4
 names: ['Fogo', 'Fumaça', 'Nuvens', 'Sol']
-
-roboflow:
-  workspace: jose-anselmo-ferreira-matos
-  project: fire-smoke-segmentation-3ym8x-2wv2q
-  version: 1
-  license: CC BY 4.0
-  url: https://app.roboflow.com/jose-anselmo-ferreira-matos/fire-smoke-segmentation-3ym8x-2wv2q/1

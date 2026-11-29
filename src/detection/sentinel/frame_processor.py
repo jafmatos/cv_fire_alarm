@@ -1,15 +1,16 @@
-import time
-import cv2
 from collections.abc import Callable
-from onnxruntime import InferenceSession
+
+import cv2
 import numpy as np
+from onnxruntime import InferenceSession
 
 
-class OutputRow:
+class Detection:
+    id: int = None
     class_name: str
     class_index: int
     confidence: float
-    box: list[int, int, int, int]
+    box: np.ndarray
     mask: np.ndarray
     mask_coverage: float
 
@@ -18,7 +19,7 @@ class OutputRow:
         class_name: str,
         class_index: int,
         confidence: float,
-        box: list[int, int, int, int],
+        box: np.ndarray,
         mask: np.ndarray,
         mask_coverage: float,
     ):
@@ -62,7 +63,7 @@ class FrameProcessor:
         self.num_classes = len(class_names)
         self.on_exception = on_exception
 
-    def process_image(self, image: np.ndarray) -> list[OutputRow]:
+    def process_image(self, image: np.ndarray) -> list[Detection]:
         original_height, original_width = image.shape[0], image.shape[1]
 
         image = cv2.resize(image, (self.image_size, self.image_size))
@@ -99,12 +100,8 @@ class FrameProcessor:
         y_center_scaled = (
             valid_boxes[:, 1] * (original_height / self.image_size)
         ).astype(int)
-        w_scaled = (valid_boxes[:, 2] * (original_width / self.image_size)).astype(
-            int
-        )
-        h_scaled = (valid_boxes[:, 3] * (original_height / self.image_size)).astype(
-            int
-        )
+        w_scaled = (valid_boxes[:, 2] * (original_width / self.image_size)).astype(int)
+        h_scaled = (valid_boxes[:, 3] * (original_height / self.image_size)).astype(int)
         x_scaled = (x_center_scaled - w_scaled / 2).astype(int)
         y_scaled = (y_center_scaled - h_scaled / 2).astype(int)
         boxes_scaled = np.column_stack([x_scaled, y_scaled, w_scaled, h_scaled])
@@ -124,7 +121,7 @@ class FrameProcessor:
             axis=1,
         )
 
-        detections: list[OutputRow] = []
+        detections: list[Detection] = []
 
         for index, best_box_index in enumerate(best_box_indexes):
             x, y, w, h = boxes_scaled[best_box_index]
@@ -142,7 +139,7 @@ class FrameProcessor:
             mask_coverage = total_pixels_mask / total_pixels
 
             detections.append(
-                OutputRow(
+                Detection(
                     class_name=self.class_names[class_indexes[best_box_index]],
                     class_index=class_indexes[best_box_index],
                     confidence=valid_confidences[best_box_index],

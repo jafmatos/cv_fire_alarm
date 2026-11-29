@@ -1,9 +1,8 @@
-from asyncio import timeout
-from requests.packages import target
-import numpy
 import threading
 from typing import Any
+
 import cv2
+from cv2.typing import MatLike
 
 
 class CameraSignalLostError(RuntimeError):
@@ -11,10 +10,10 @@ class CameraSignalLostError(RuntimeError):
         super().__init__("Sinal da câmera perdido.")
 
 
-class CameraVideoCapture():
+class CameraVideoCapture:
     video_source: Any
     capture: cv2.VideoCapture
-    latest_frame: numpy.ndarray | None
+    latest_frame: MatLike | None
     lock: threading.Lock
     is_stopped: threading.Event
     is_ready: threading.Event
@@ -62,7 +61,7 @@ class CameraVideoCapture():
                 if not self.is_ready.is_set():
                     self.is_ready.set()
 
-    def read_latest(self):
+    def read_latest(self) -> MatLike:
         return self.latest_frame
 
     def is_available(self):

@@ -22,7 +22,7 @@ class ActuatorController:
 
     def activate(self):
         try:
-            requests.get(self.actuator_activate_url)
+            requests.get(self.actuator_activate_url, timeout=5)
 
             logger.info("Pedido de ativação enviado com sucesso")
         except Exception as exception:
@@ -31,7 +31,7 @@ class ActuatorController:
 
     def deactivate(self):
         try:
-            requests.get(self.actuator_deactivate_url)
+            requests.get(self.actuator_deactivate_url, timeout=5)
 
             logger.info("Pedido de desativação enviado com sucesso")
         except Exception as exception:

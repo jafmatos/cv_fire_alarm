@@ -4,6 +4,8 @@ data/**/*
 input/*
 output/*
 runs/*
+storage/*
+videos/*
 
 # Python-generated files
 __pycache__/
@@ -13,11 +15,6 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
+# Virtual environments and local settings
 .venv
-
-# Runtime storage
-storage/logs/*
-!storage/logs/.gitkeep
-storage/incidents/*
-!storage/incidents/.gitkeep
+.env

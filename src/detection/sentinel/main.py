@@ -1,42 +1,39 @@
-from detection.sentinel.camera_video_capture import CameraVideoCapture
-from detection.sentinel.config import UNDETECT_DEQUE_THRESHOLD, MAX_PROCESSED_FPS
-from detection.sentinel.config import UNDETECT_DEQUE_MAX_LENGTH
-from detection.sentinel.actuator_controller import ActuatorController
-import traceback
-from detection.sentinel.logger import logger
-from detection.sentinel.video_monitoring_engine import VideoMonitoringEngine
-from detection.sentinel.temporal_filter import TemporalFilter
-from detection.sentinel.frame_processor import FrameProcessor, OutputRow
-from detection.sentinel.config import (
-    VIDEO_SOURCE,
-    PREPROCESSING_FRAME_SIZE,
-    TARGET_MINIMUM_COVERAGE,
-    DETECT_DEQUE_MAX_LENGTH_LEVEL_1,
-    DETECT_DEQUE_THRESHOLD_LEVEL_1,
-    DETECT_DEQUE_MAX_LENGTH_LEVEL_2,
-    DETECT_DEQUE_THRESHOLD_LEVEL_2,
-    DETECT_DEQUE_MAX_LENGTH_LEVEL_3,
-    DETECT_DEQUE_THRESHOLD_LEVEL_3,
-    CLASS_NAMES,
-    MINIMUM_IOU,
-    MINIMUM_CONFIDENCE,
-    ONNX_MODEL_PATH,
-    TARGET_DETECTION_CLASS_INDEX,
-    RETRY_COUNT,
-    RETRY_INTERVAL_SECONDS,
-    SIREN_ACTIVATE_URL,
-    SIREN_DEACTIVATE_URL,
+from detection.sentinel.value_getters.coverage_value_getter import CoverageValueGetter
+from detection.sentinel.value_getters.centroid_y_value_getter import (
+    CentroidYValueGetter,
 )
-
+import traceback
 from pathlib import Path
 
 import onnxruntime as ort
 from onnxruntime import InferenceSession
 
+from detection.sentinel.actuator_controller import ActuatorController
+from detection.sentinel.annotators.fire_annotator import FireAnnotator
+from detection.sentinel.annotators.smoke_annotator import SmokeAnnotator
+from detection.sentinel.byte_tracker import ByteTracker
+from detection.sentinel.config import config
+from detection.sentinel.detection_evaluators.direct_fire_detection_evaluator import (
+    DirectFireDetectionEvaluator,
+)
+from detection.sentinel.detection_evaluators.spreading_smoke_detection_evaluator import (
+    SpreadingSmokeDetectionEvaluator,
+)
+from detection.sentinel.frame_processor import Detection, FrameProcessor
+from detection.sentinel.logger import logger
+from detection.sentinel.real_time_monitoring_engine import RealTimeMonitoringEngine
+from detection.sentinel.recording.incident_recorder import IncidentRecorder, PreRecorder
+from detection.sentinel.temporal_filters.linear_regression_temporal_filter import (
+    LinearRegressionTemporalFilter,
+)
+from detection.sentinel.temporal_filters.presence_temporal_filter import (
+    PresenceTemporalFilter,
+)
+from detection.sentinel.video_inference_engine import VideoInferenceEngine
 
 actuator_controller = ActuatorController(
-    actuator_activate_url=SIREN_ACTIVATE_URL,
-    actuator_deactivate_url=SIREN_DEACTIVATE_URL,
+    actuator_activate_url=config.SIREN_ACTIVATE_URL,
+    actuator_deactivate_url=config.SIREN_DEACTIVATE_URL,
     on_exception=lambda e: logger.error(traceback.format_exc()),
 )
 
@@ -45,12 +42,12 @@ def load_model(model_path: Path | str) -> InferenceSession:
     return ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
 
 
-def on_detected(output: list[OutputRow]):
+def on_detected(detections: list[Detection]):
     total_fire_coverage = 0
     total_fire_instances = 0
 
-    for row in output:
-        if row.class_index != TARGET_DETECTION_CLASS_INDEX:
+    for row in detections:
+        if row.class_index != config.FIRE_CLASS_INDEX:
             continue
 
         total_fire_coverage += row.mask_coverage
@@ -73,63 +70,169 @@ def on_not_detected():
 
 
 def init():
-    model = load_model(ONNX_MODEL_PATH)
+    model = load_model(config.ONNX_MODEL_PATH)
 
     frame_processor = FrameProcessor(
         session=model,
-        image_size=PREPROCESSING_FRAME_SIZE,
-        min_confidence=MINIMUM_CONFIDENCE,
-        min_iou=MINIMUM_IOU,
-        class_names=CLASS_NAMES,
+        image_size=config.PREPROCESSING_FRAME_SIZE,
+        min_confidence=config.PROCESSING_MINIMUM_CONFIDENCE,
+        min_iou=config.PROCESSING_MINIMUM_NMS_IOU,
+        class_names=config.CLASS_NAMES,
         on_exception=lambda e: logger.error(traceback.format_exc()),
     )
 
-    temporal_filters = [
-        TemporalFilter(
-            type="detect",
-            deque_length=DETECT_DEQUE_MAX_LENGTH_LEVEL_1,
-            threshold=DETECT_DEQUE_THRESHOLD_LEVEL_1,
-        ),
-        TemporalFilter(
-            type="detect",
-            deque_length=DETECT_DEQUE_MAX_LENGTH_LEVEL_2,
-            threshold=DETECT_DEQUE_THRESHOLD_LEVEL_2,
-        ),
-        TemporalFilter(
-            type="detect",
-            deque_length=DETECT_DEQUE_MAX_LENGTH_LEVEL_3,
-            threshold=DETECT_DEQUE_THRESHOLD_LEVEL_3,
-        ),
-        TemporalFilter(
-            type="undetect",
-            deque_length=UNDETECT_DEQUE_MAX_LENGTH,
-            threshold=UNDETECT_DEQUE_THRESHOLD,
-        ),
-    ]
+    fire_pre_recorder = PreRecorder(
+        num_frames=config.MAX_PROCESSED_FPS * config.INCIDENTS_PRE_RECORD_TIME_SECONDS,
+    )
 
-    video_monitoring_engine = VideoMonitoringEngine(
-        video_source=VIDEO_SOURCE,
-        max_processed_fps=MAX_PROCESSED_FPS,
-        frame_processor=frame_processor,
-        temporal_filters=temporal_filters,
-        target_class_index=TARGET_DETECTION_CLASS_INDEX,
-        target_minimum_coverage=TARGET_MINIMUM_COVERAGE,
+    fire_annotator = FireAnnotator()
+
+    direct_fire_incident_recorder = IncidentRecorder(
+        save_dir=config.INCIDENTS_DIR,
+        frames_per_second=config.MAX_PROCESSED_FPS,
+        frame_width=config.INCIDENTS_FRAME_WIDTH,
+        frame_height=config.INCIDENTS_FRAME_HEIGHT,
+        pre_recorder=fire_pre_recorder,
+        annotator=fire_annotator,
+    )
+
+    direct_fire_detection_evaluator = DirectFireDetectionEvaluator(
+        target_class_index=config.FIRE_CLASS_INDEX,
+        target_minimum_coverage=config.FIRE_MINIMUM_COVERAGE,
+        detection_temporal_filters=[
+            PresenceTemporalFilter(
+                deque_length=config.FIRE_DETECT_DEQUE_MAX_LENGTH_LEVEL_1,
+                threshold=config.FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_1,
+            ),
+            PresenceTemporalFilter(
+                deque_length=config.FIRE_DETECT_DEQUE_MAX_LENGTH_LEVEL_2,
+                threshold=config.FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_2,
+            ),
+            PresenceTemporalFilter(
+                deque_length=config.FIRE_DETECT_DEQUE_MAX_LENGTH_LEVEL_3,
+                threshold=config.FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_3,
+            ),
+        ],
+        undetection_temporal_filter=PresenceTemporalFilter(
+            deque_length=config.FIRE_UNDETECT_DEQUE_MAX_LENGTH,
+            threshold=config.FIRE_UNDETECT_DEQUE_THRESHOLD,
+        ),
+        annotator=fire_annotator,
+        pre_recorder=fire_pre_recorder,
+        incident_recorder=direct_fire_incident_recorder,
         on_detected=on_detected,
         on_not_detected=on_not_detected,
+        show=True,
+    )
+
+    smoke_pre_recorder = PreRecorder(
+        num_frames=config.MAX_PROCESSED_FPS * config.INCIDENTS_PRE_RECORD_TIME_SECONDS,
+    )
+
+    smoke_annotator = SmokeAnnotator()
+
+    spreading_smoke_incident_recorder = IncidentRecorder(
+        save_dir=config.INCIDENTS_DIR,
+        frames_per_second=config.MAX_PROCESSED_FPS,
+        frame_width=config.INCIDENTS_FRAME_WIDTH,
+        frame_height=config.INCIDENTS_FRAME_HEIGHT,
+        pre_recorder=smoke_pre_recorder,
+        annotator=smoke_annotator,
+    )
+
+    spreading_smoke_byte_tracker = ByteTracker(
+        frames_per_second=config.MAX_PROCESSED_FPS,
+        minimum_consecutive_frames=config.SMOKE_BYTE_TRACKER_MINIMUM_CONSECUTIVE_FRAMES,
+        high_conf_det_threshold=config.SMOKE_BYTE_TRACKER_HIGH_CONFIDENCE_THRESHOLD,
+        lost_track_buffer=config.SMOKE_BYTE_TRACKER_LOST_TRACK_BUFFER,
+        minimum_iou_threshold=config.SMOKE_BYTE_TRACKER_MINIMUM_IOU_THRESHOLD,
+        track_activation_threshold=config.SMOKE_BYTE_TRACKER_TRACK_ACTIVATION_THRESHOLD,
+    )
+
+    spreading_smoke_temporal_filters = [
+        # LinearRegressionTemporalFilter(
+        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1,
+        #     value_getter=CentroidYValueGetter(),
+        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_1,
+        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_1,
+        # ),
+        # LinearRegressionTemporalFilter(
+        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2,
+        #     value_getter=CentroidYValueGetter(),
+        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_2,
+        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_2,
+        # ),
+        # LinearRegressionTemporalFilter(
+        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3,
+        #     value_getter=CentroidYValueGetter(),
+        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_3,
+        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_3,
+        # ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_1,
+            value_getter=CoverageValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_1,
+            growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_1,
+        ),
+        # LinearRegressionTemporalFilter(
+        #     mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2,
+        #     value_getter=CoverageValueGetter(),
+        #     deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_2,
+        #     growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_2,
+        # ),
+        # LinearRegressionTemporalFilter(
+        #     mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3,
+        #     value_getter=CoverageValueGetter(),
+        #     deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_3,
+        #     growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_3,
+        # ),
+    ]
+
+    spreading_smoke_detection_evaluator = SpreadingSmokeDetectionEvaluator(
+        target_class_index=config.SMOKE_CLASS_INDEX,
+        target_minimum_coverage=config.SMOKE_MINIMUM_COVERAGE,
+        byte_tracker=spreading_smoke_byte_tracker,
+        temporal_filters=spreading_smoke_temporal_filters,
+        annotator=smoke_annotator,
+        pre_recorder=smoke_pre_recorder,
+        incident_recorder=spreading_smoke_incident_recorder,
+        on_detected=on_detected,
+        on_not_detected=on_not_detected,
+        show=True,
+    )
+
+    # real_time_monitoring_engine = RealTimeMonitoringEngine(
+    #     video_source=config.VIDEO_SOURCE,
+    #     max_processed_fps=config.MAX_PROCESSED_FPS,
+    #     frame_processor=frame_processor,
+    #     detection_evaluators=[
+    #         # direct_fire_detection_evaluator,
+    #         spreading_smoke_detection_evaluator,
+    #     ],
+    #     on_exception=lambda e: logger.error(traceback.format_exc()),
+    # )
+
+    # real_time_monitoring_engine.monitor(
+    #     retry_count=config.RETRY_COUNT,
+    #     retry_interval_seconds=config.RETRY_INTERVAL_SECONDS,
+    # )
+
+    video_inference_engine = VideoInferenceEngine(
+        max_processed_fps=config.MAX_PROCESSED_FPS,
+        frame_processor=frame_processor,
+        detection_evaluators=[
+            # direct_fire_detection_evaluator,
+            spreading_smoke_detection_evaluator,
+        ],
         on_exception=lambda e: logger.error(traceback.format_exc()),
     )
 
-    video_monitoring_engine.monitor(
-        retry_count=RETRY_COUNT,
-        retry_interval_seconds=RETRY_INTERVAL_SECONDS,
-        show=True,
+    video_inference_engine.infer(
+        input_dir=config.INFER_INPUT_DIR, output_dir=config.INFER_OUTPUT_DIR
     )
 
 
 if __name__ == "__main__":
-    # Salvar registros de vídeo quando fogo for detectado
-    # DONE: Resolver o delay absurdo da câmera
-    # DONE: Implementar deques temporais em degrau
     # Persistir configurações da câmera no ESP32
 
     init()

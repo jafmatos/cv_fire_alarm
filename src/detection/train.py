@@ -18,23 +18,24 @@ from detection.config import (
 
 
 def train():
-    model = YOLO("yolov8s-seg.pt")
+    model = YOLO("/home/jos/Desktop/Machine Learning/Deep Learning/03_Ultralytics_YOLO/runs/fire_alarm_v5/weights/last.pt")
 
     results = model.train(
-        data=DATASET_YAML,
-        epochs=NUM_EPOCHS,
-        imgsz=IMAGE_SIZE,
-        batch=BATCH_SIZE,
-        patience=PATIENCE,
-        workers=NUM_WORKERS,
-        device=DEVICE,
-        save_period=SAVE_PERIOD,
-        project=str(PROJECT_DIR),
-        name=TRAIN_DIRNAME,
-        optimizer=OPTIMIZER,
-        exist_ok=EXIST_OK,
-        save=True,
-        verbose=True,
+        # data=DATASET_YAML,
+        # epochs=NUM_EPOCHS,
+        # imgsz=IMAGE_SIZE,
+        # batch=BATCH_SIZE,
+        # patience=PATIENCE,
+        # workers=NUM_WORKERS,
+        # device=DEVICE,
+        # save_period=SAVE_PERIOD,
+        # project=str(PROJECT_DIR),
+        # name=TRAIN_DIRNAME,
+        # optimizer=OPTIMIZER,
+        # exist_ok=EXIST_OK,
+        # save=True,
+        # verbose=True,
+        resume=True
     )
 
     print("Treinamento finalizado com sucesso!")
