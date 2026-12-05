@@ -56,7 +56,7 @@ Este vídeo demonstra o funcionamento do ciclo completo de detecção e atuaçã
 <div align="center">
   <video src="assets/demonstracao_microcontrolador.mp4" width="420px" controls></video>
   <p>
-    <a href="assets/demonstracao_microcontrolador.mp4">▶️ <strong>Assistir ao vídeo</strong></a>
+    <a href="assets/demonstracao_microcontrolador.mp4"><strong>Assistir ao vídeo</strong></a>
   </p>
 </div>
 
