@@ -23,7 +23,7 @@ class BaseTemporalFilter:
         if id not in self.deques:
             raise IdentifierNotFoundException(id)
 
-        return len(self.deques[id]) == self.deque_length
+        return len(self.deques[id]) >= self.deque_length
 
     def is_empty(self, id: str = _default_id) -> bool:
         if id not in self.deques:

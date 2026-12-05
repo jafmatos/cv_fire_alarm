@@ -42,6 +42,10 @@ class LinearRegressionTemporalFilter(BaseTemporalFilter):
             return slope
 
         first_value = self.deques[id][0]
+
+        if first_value <= 0:
+            return None
+
         normalized_deque = np.array(list(self.deques[id])) / first_value
 
         slope, _initial_height = np.polyfit(range(len(normalized_deque)), list(normalized_deque), 1)

@@ -36,9 +36,9 @@ class FrameProcessor:
     session_out_name_0: str
     session_out_name_1: str
     session_in_name: str
-    image_size: int
+    preprocess_image_size: int
     min_confidence: float
-    min_iou: float
+    min_nms_iou: float
     class_names: list[str]
     num_classes: int
     on_exception: Callable[[Exception], None]
@@ -56,22 +56,27 @@ class FrameProcessor:
         self.session_out_name_0 = session.get_outputs()[0].name
         self.session_out_name_1 = session.get_outputs()[1].name
         self.session_in_name = session.get_inputs()[0].name
-        self.image_size = image_size
+        self.preprocess_image_size = image_size
         self.min_confidence = min_confidence
-        self.min_iou = min_iou
+        self.min_nms_iou = min_iou
         self.class_names = class_names
         self.num_classes = len(class_names)
         self.on_exception = on_exception
 
-    def process_image(self, image: np.ndarray) -> list[Detection]:
-        original_height, original_width = image.shape[0], image.shape[1]
-
-        image = cv2.resize(image, (self.image_size, self.image_size))
+    def _preprocess(self, image: np.ndarray) -> np.ndarray:
+        image = cv2.resize(image, (self.preprocess_image_size, self.preprocess_image_size))
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         image = image.astype(np.float32) / 255
         image = image.transpose(2, 0, 1)
         image = np.ascontiguousarray(image)
         image = np.expand_dims(image, axis=0)
+
+        return image
+
+    def process(self, image: np.ndarray) -> list[Detection]:
+        original_height, original_width = image.shape[0], image.shape[1]
+
+        image = self._preprocess(image)
 
         output0, output1 = self.session.run(
             [self.session_out_name_0, self.session_out_name_1],
@@ -95,13 +100,13 @@ class FrameProcessor:
         valid_boxes = boxes[min_confidence_mask]
 
         x_center_scaled = (
-            valid_boxes[:, 0] * (original_width / self.image_size)
+            valid_boxes[:, 0] * (original_width / self.preprocess_image_size)
         ).astype(int)
         y_center_scaled = (
-            valid_boxes[:, 1] * (original_height / self.image_size)
+            valid_boxes[:, 1] * (original_height / self.preprocess_image_size)
         ).astype(int)
-        w_scaled = (valid_boxes[:, 2] * (original_width / self.image_size)).astype(int)
-        h_scaled = (valid_boxes[:, 3] * (original_height / self.image_size)).astype(int)
+        w_scaled = (valid_boxes[:, 2] * (original_width / self.preprocess_image_size)).astype(int)
+        h_scaled = (valid_boxes[:, 3] * (original_height / self.preprocess_image_size)).astype(int)
         x_scaled = (x_center_scaled - w_scaled / 2).astype(int)
         y_scaled = (y_center_scaled - h_scaled / 2).astype(int)
         boxes_scaled = np.column_stack([x_scaled, y_scaled, w_scaled, h_scaled])
@@ -110,7 +115,7 @@ class FrameProcessor:
             bboxes=boxes_scaled,
             scores=valid_confidences,
             score_threshold=self.min_confidence,
-            nms_threshold=self.min_iou,
+            nms_threshold=self.min_nms_iou,
         )
 
         mask_coeficients = output0[:, class_logits_end:]

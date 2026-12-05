@@ -64,7 +64,7 @@ class RealTimeMonitoringEngine:
                     process_time_start = time.perf_counter()
                     frame = self.video_capture.read_latest()
 
-                    detections = self.frame_processor.process_image(frame)
+                    detections = self.frame_processor.process(frame)
 
                     for evaluator in self.detection_evaluators:
                         annot_frame = evaluator.assimilate(frame.copy(), detections)

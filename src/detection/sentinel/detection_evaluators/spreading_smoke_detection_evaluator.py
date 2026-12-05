@@ -1,11 +1,10 @@
-import cv2
 from collections.abc import Callable
 from datetime import datetime
 
+import cv2
 from cv2.typing import MatLike
 
 from detection.sentinel.annotators.base_annotator import BaseAnnotator
-from detection.sentinel.byte_tracker import ByteTracker
 from detection.sentinel.detection_evaluators.base_detection_evaluator import (
     BaseDetectionEvaluator,
 )
@@ -15,12 +14,14 @@ from detection.sentinel.recording.pre_recorder import PreRecorder
 from detection.sentinel.temporal_filters.linear_regression_temporal_filter import (
     LinearRegressionTemporalFilter,
 )
+from detection.sentinel.tracking.base_tracker import BaseTracker
+from detection.sentinel.tracking.ios_tracker import IOSTracker
 
 
 class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
     pre_recorder: PreRecorder | None
     incident_recorder: IncidentRecorder | None
-    byte_tracker: ByteTracker
+    tracker: BaseTracker
     temporal_filters: list[LinearRegressionTemporalFilter]
 
     on_detected: Callable[[list[Detection]], None]
@@ -33,7 +34,7 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
         self,
         target_class_index: int,
         target_minimum_coverage: float,
-        byte_tracker: ByteTracker,
+        tracker: IOSTracker,
         temporal_filters: list[LinearRegressionTemporalFilter],
         annotator: BaseAnnotator,
         pre_recorder: PreRecorder,
@@ -54,20 +55,21 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
         self.target_minimum_coverage = target_minimum_coverage
         self.pre_recorder = pre_recorder
         self.incident_recorder = incident_recorder
-        self.byte_tracker = byte_tracker
+        self.tracker = tracker
         self.temporal_filters = temporal_filters
 
         self.consistently_detected_track_ids = set()
 
     def assimilate(self, frame: MatLike, detections: list[Detection]) -> MatLike:
-        detections = self.byte_tracker.update(detections)
+        detections = [detection for detection in detections if detection.class_index == self.target_class_index]
+        detections = self.tracker.update(detections)
 
         self.pre_recorder.write(frame, detections)
 
         if self.incident_recorder is not None and self.incident_recorder.is_recording:
             self.incident_recorder.write(frame, detections)
 
-        track_ids = self.byte_tracker.get_current_track_ids()
+        track_ids = self.tracker.get_current_track_ids()
         is_object_consistently_detected = False
 
         self.consistently_detected_track_ids.intersection_update(track_ids)
@@ -80,8 +82,22 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
                     temporal_filter.remove(id)
 
             for index, track_id in enumerate(track_ids):
-                if not track_id:
-                    continue
+                # TODO: joga isso aqui fora
+                font_scale = max(0.4, frame.shape[1] / 1200)
+                font_thickness = max(1, int(font_scale * 1.8))
+                slope = temporal_filter._slope(track_id)
+                slope = slope if slope is not None else 0
+
+                cv2.putText(
+                    frame,
+                    f"{track_id}",
+                    org=(100, 200 + 50 * index),
+                    fontFace=cv2.FONT_HERSHEY_SIMPLEX,
+                    fontScale=font_scale,
+                    color=(0, 110, 255),
+                    thickness=font_thickness,
+                )
+                #############################
 
                 matching_detections = [
                     detection for detection in detections if detection.id == track_id
@@ -109,22 +125,6 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
                             value=value,
                         )
 
-                # TODO: joga isso aqui fora
-                font_scale = max(0.4, frame.shape[1] / 1200)
-                font_thickness = max(1, int(font_scale * 1.8))
-                slope = temporal_filter._slope(track_id)
-                slope = slope if slope is not None else 0
-
-                cv2.putText(
-                    frame,
-                    f"{track_id}: {slope:.4f} ({detection.mask_coverage:.2%})",
-                    org=(100, 400 + 100 * index),
-                    fontFace=cv2.FONT_HERSHEY_SIMPLEX,
-                    fontScale=font_scale,
-                    color=(255, 0, 128),
-                    thickness=font_thickness,
-                )
-
                 if temporal_filter.is_full(track_id) and temporal_filter.validate(
                     track_id
                 ):
@@ -133,14 +133,16 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
                     self.consistently_detected_track_ids.add(track_id)
 
         # TODO: joga isso aqui fora
+        font_scale = max(0.4, frame.shape[1] / 1200)
+        font_thickness = max(1, int(font_scale * 1.8))
         if self.is_object_currently_detected:
             cv2.putText(
                 frame,
-                "Fumaça Detectada",
-                org=(100, 300),
+                f"Incêndio Detectado: {str(self.consistently_detected_track_ids)}",
+                org=(100, 150),
                 fontFace=cv2.FONT_HERSHEY_SIMPLEX,
                 fontScale=font_scale,
-                color=(255, 0, 128),
+                color=(0, 0, 255),
                 thickness=font_thickness,
             )
 
@@ -188,4 +190,4 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
 
         self.is_object_currently_detected = False
         self.consistently_detected_track_ids.clear()
-        self.byte_tracker.reset()
+        self.tracker.reset()

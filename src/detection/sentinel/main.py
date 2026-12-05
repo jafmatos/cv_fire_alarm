@@ -1,7 +1,4 @@
-from detection.sentinel.value_getters.coverage_value_getter import CoverageValueGetter
-from detection.sentinel.value_getters.centroid_y_value_getter import (
-    CentroidYValueGetter,
-)
+import argparse
 import traceback
 from pathlib import Path
 
@@ -11,7 +8,6 @@ from onnxruntime import InferenceSession
 from detection.sentinel.actuator_controller import ActuatorController
 from detection.sentinel.annotators.fire_annotator import FireAnnotator
 from detection.sentinel.annotators.smoke_annotator import SmokeAnnotator
-from detection.sentinel.byte_tracker import ByteTracker
 from detection.sentinel.config import config
 from detection.sentinel.detection_evaluators.direct_fire_detection_evaluator import (
     DirectFireDetectionEvaluator,
@@ -29,7 +25,21 @@ from detection.sentinel.temporal_filters.linear_regression_temporal_filter impor
 from detection.sentinel.temporal_filters.presence_temporal_filter import (
     PresenceTemporalFilter,
 )
+from detection.sentinel.tracking.ios_tracker import IOSTracker
+from detection.sentinel.value_getters.centroid_y_value_getter import (
+    CentroidYValueGetter,
+)
+from detection.sentinel.value_getters.coverage_value_getter import CoverageValueGetter
 from detection.sentinel.video_inference_engine import VideoInferenceEngine
+
+argument_parser = argparse.ArgumentParser()
+argument_parser.add_argument(
+    "-i", "--inference", action="store_true", help="Execute Inference"
+)
+
+arguments = argument_parser.parse_args()
+
+inference_mode = arguments and arguments.inference
 
 actuator_controller = ActuatorController(
     actuator_activate_url=config.SIREN_ACTIVATE_URL,
@@ -98,6 +108,7 @@ def init():
 
     direct_fire_detection_evaluator = DirectFireDetectionEvaluator(
         target_class_index=config.FIRE_CLASS_INDEX,
+        target_minimum_confidence=config.FIRE_MINIMUM_CONFIDENCE,
         target_minimum_coverage=config.FIRE_MINIMUM_COVERAGE,
         detection_temporal_filters=[
             PresenceTemporalFilter(
@@ -140,58 +151,56 @@ def init():
         annotator=smoke_annotator,
     )
 
-    spreading_smoke_byte_tracker = ByteTracker(
-        frames_per_second=config.MAX_PROCESSED_FPS,
-        minimum_consecutive_frames=config.SMOKE_BYTE_TRACKER_MINIMUM_CONSECUTIVE_FRAMES,
-        high_conf_det_threshold=config.SMOKE_BYTE_TRACKER_HIGH_CONFIDENCE_THRESHOLD,
-        lost_track_buffer=config.SMOKE_BYTE_TRACKER_LOST_TRACK_BUFFER,
-        minimum_iou_threshold=config.SMOKE_BYTE_TRACKER_MINIMUM_IOU_THRESHOLD,
-        track_activation_threshold=config.SMOKE_BYTE_TRACKER_TRACK_ACTIVATION_THRESHOLD,
+    spreading_smoke_tracker = IOSTracker(
+        lost_track_buffer_size=config.SMOKE_BYTE_TRACKER_LOST_TRACK_BUFFER,
+        track_activation_minimum_confidence=0.5,
+        minimum_ios=0.5,
+        minimum_box_size_factor=0.5,
     )
 
     spreading_smoke_temporal_filters = [
-        # LinearRegressionTemporalFilter(
-        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1,
-        #     value_getter=CentroidYValueGetter(),
-        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_1,
-        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_1,
-        # ),
-        # LinearRegressionTemporalFilter(
-        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2,
-        #     value_getter=CentroidYValueGetter(),
-        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_2,
-        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_2,
-        # ),
-        # LinearRegressionTemporalFilter(
-        #     mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3,
-        #     value_getter=CentroidYValueGetter(),
-        #     deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_3,
-        #     growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_3,
-        # ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1,
+            value_getter=CentroidYValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_1,
+            growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_1,
+        ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2,
+            value_getter=CentroidYValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_2,
+            growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_2,
+        ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3,
+            value_getter=CentroidYValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_3,
+            growth=config.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_3,
+        ),
         LinearRegressionTemporalFilter(
             mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_1,
             value_getter=CoverageValueGetter(),
             deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_1,
             growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_1,
         ),
-        # LinearRegressionTemporalFilter(
-        #     mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2,
-        #     value_getter=CoverageValueGetter(),
-        #     deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_2,
-        #     growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_2,
-        # ),
-        # LinearRegressionTemporalFilter(
-        #     mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3,
-        #     value_getter=CoverageValueGetter(),
-        #     deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_3,
-        #     growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_3,
-        # ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2,
+            value_getter=CoverageValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_2,
+            growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_2,
+        ),
+        LinearRegressionTemporalFilter(
+            mode=config.SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3,
+            value_getter=CoverageValueGetter(),
+            deque_length=config.SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_3,
+            growth=config.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_3,
+        ),
     ]
 
     spreading_smoke_detection_evaluator = SpreadingSmokeDetectionEvaluator(
         target_class_index=config.SMOKE_CLASS_INDEX,
         target_minimum_coverage=config.SMOKE_MINIMUM_COVERAGE,
-        byte_tracker=spreading_smoke_byte_tracker,
+        tracker=spreading_smoke_tracker,
         temporal_filters=spreading_smoke_temporal_filters,
         annotator=smoke_annotator,
         pre_recorder=smoke_pre_recorder,
@@ -201,35 +210,37 @@ def init():
         show=True,
     )
 
-    # real_time_monitoring_engine = RealTimeMonitoringEngine(
-    #     video_source=config.VIDEO_SOURCE,
-    #     max_processed_fps=config.MAX_PROCESSED_FPS,
-    #     frame_processor=frame_processor,
-    #     detection_evaluators=[
-    #         # direct_fire_detection_evaluator,
-    #         spreading_smoke_detection_evaluator,
-    #     ],
-    #     on_exception=lambda e: logger.error(traceback.format_exc()),
-    # )
+    if inference_mode:
+        video_inference_engine = VideoInferenceEngine(
+            max_processed_fps=config.MAX_PROCESSED_FPS,
+            frame_processor=frame_processor,
+            detection_evaluators=[
+                direct_fire_detection_evaluator,
+                spreading_smoke_detection_evaluator,
+            ],
+            on_exception=lambda e: logger.error(traceback.format_exc()),
+        )
 
-    # real_time_monitoring_engine.monitor(
-    #     retry_count=config.RETRY_COUNT,
-    #     retry_interval_seconds=config.RETRY_INTERVAL_SECONDS,
-    # )
+        video_inference_engine.infer(
+            input_dir=config.INFER_INPUT_DIR, output_dir=config.INFER_OUTPUT_DIR
+        )
 
-    video_inference_engine = VideoInferenceEngine(
-        max_processed_fps=config.MAX_PROCESSED_FPS,
-        frame_processor=frame_processor,
-        detection_evaluators=[
-            # direct_fire_detection_evaluator,
-            spreading_smoke_detection_evaluator,
-        ],
-        on_exception=lambda e: logger.error(traceback.format_exc()),
-    )
+    else:
+        real_time_monitoring_engine = RealTimeMonitoringEngine(
+            video_source=config.VIDEO_SOURCE,
+            max_processed_fps=config.MAX_PROCESSED_FPS,
+            frame_processor=frame_processor,
+            detection_evaluators=[
+                direct_fire_detection_evaluator,
+                spreading_smoke_detection_evaluator,
+            ],
+            on_exception=lambda e: logger.error(traceback.format_exc()),
+        )
 
-    video_inference_engine.infer(
-        input_dir=config.INFER_INPUT_DIR, output_dir=config.INFER_OUTPUT_DIR
-    )
+        real_time_monitoring_engine.monitor(
+            retry_count=config.RETRY_COUNT,
+            retry_interval_seconds=config.RETRY_INTERVAL_SECONDS,
+        )
 
 
 if __name__ == "__main__":

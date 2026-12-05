@@ -1,286 +1,247 @@
-# Sentinela: Sistema de Detecção de Incêndio em Áreas Abertas com Visão Computacional e Atuação IoT
+# Sentinela: Detector de Incêndio em Ambientes Externos
 
-> **Contexto e Propósito:** Este projeto foi concebido e desenvolvido por **José Anselmo** fundamentalmente para **fins de estudo e aprendizado prático** nas áreas de visão computacional, aprendizado profundo (*Deep Learning*) e integração de sistemas embarcados/IoT. Todo o projeto foi executado em colaboração com o agente de inteligência artificial **Gemini 3.8 Flash** (integrado ao **Antigravity IDE**), em uma dinâmica interativa de pair programming onde código, arquitetura e documentação foram continuamente refinados, experimentados e ajustados ao longo do processo.
+> Nota: O conteúdo está parcialmente disponível. O documento está em processo de reescrita.
 
----
+## O Problema
 
-## 1. Escopo do Projeto
+Segundo a Confederação da Agricultura e Pecuária do Brasil (CNA), entre os meses de junho e agosto de 2024 o setor do agronegócio sofreu um prejuízo econômico estimado em R$ 14,7 bilhões. Sendo a maior parte do prejuízo distribuída entre as categorias de pecuária, pastagem e plantações de cana-de-açúcar. Renata Libonati, doutora em geociências e coordenadora do Laboratório de Aplicações de Satélites Ambientais (Lasa) da Universidade Federal do Rio de Janeiro, afirma o seguinte: "De todos os incêndios que acontecem no Brasil, cerca de 1% é originado por raio. Todos os outros 99% são de ação humana". No agronegócio, em muitos subsetores, o fogo é utilizado como ferramenta de trabalho. Desempenhando papéis como a eliminação de biomassa seca e o de cana-de-açúcar em áreas onde a declividade do terreno inviabiliza a colheita mecanizada. Há regras rígidas para o uso do fogo como ferramenta. Estas regras, porém, por muitas vezes são negligenciadas.
 
-O **Sentinela** foi concebido especificamente para a **detecção precoce de focos de incêndio e fumaça em ambientes abertos** — tais como reservas florestais, áreas de preservação ambiental, plantações agrícolas, pastagens e zonas perimetrais rurais.
+O fogo depende de três fatores: Calor, combustível e comburente. Em áreas abertas no geral, o oxigênio (comburente) é uma das dependências que está presente. No agronegócio, o combustível está em absolutamente todos os lugares. Na agricultura, em plantações de soja, milho, cana-de-açúcar, café, algodão, etc. Na pecuária, especialmente em áreas de pastagem. E na silvicultura em fazendas de árvores, especialmente as que focam no cultivo de eucalipto e pínus por terem alta inflamabilidade e pela extensão em que são cultivadas no Brasil e no mundo. O terceiro pilar é o calor, que entra na conta principalmente por ação humana quando as normas de utilização do fogo são negligenciadas. E elas são, muito frequentemente. Em resumo: no agronegócio, tudo de que um incêndio precisa para iniciar e se espalhar existe em abundância.
 
-Nesses ecossistemas, o fogo não faz parte da operação normal: qualquer foco inicial representa uma ameaça crítica com potencial de propagação rápida. O objetivo central é fornecer uma solução de vigilância contínua capaz de identificar chamas e fumaça em seus estágios iniciais e deflagrar alertas sonoros locais (sirenes de alta potência) e acionamentos preventivos de segurança de forma autônoma.
+Por vezes, é extremamente difícil evitar que um incêndio seja iniciado. Portanto, o que se pode fazer é assegurar que o fogo não se alastre indiscriminadamente. Para isso, é preciso primeiro saber que o incêndio existe o mais rápido possível.
 
----
+## Soluções Existentes e Análise Comparativa
 
-## 2. Análise Comparativa de Tecnologias
+| Tecnologia                                    | Ambiente Ideal                             | Alcance                  | Latência de Detecção | Custo de Implantação              | Principais Limitações                                                                       |
+| :-------------------------------------------- | :----------------------------------------- | :----------------------- | :---------------------- | :---------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Detectores de Fumaça Convencionais** | Ambientes internos e fechados              | Alguns metros            | Segundos a minutos      | Cerca de R$ 50,00 por nó           | Depende que as partículas de fumaça alcancem o sensor                                       |
+| **Câmeras Térmicas**                  | Áreas externas e industriais              | Dezenas de metros        | Quase instantâneo      | R$ 5.000,00 a R$ 7.000,00 por nó | Sensíveis a superfícies metálicas aquecidas pelo sol                                       |
+| **Sensoriamento Remoto por Satélite**  | Monitoramento regional e continental       | Milhares de quilômetros | Horas a dias            | Baixo para o usuário final         | Detectam o incêndio apenas quando já alcançou proporções desastrosas                     |
+| **Sentinela** (Visão Computacional)    | Áreas externas com linha de visão direta | Quilômetros             | Segundos a minutos      |                                     | Requer campo de visão desobstruído e a eficácia depende diretamente da qualidade da imagem |
 
-A proteção contra incêndios florestais e agrícolas enfrenta desafios físicos severos. Abaixo, compara-se a abordagem do Sentinela com as principais alternativas convencionais de mercado:
+Conforme o exposto, outras tecnologias para detecção de incêndio falham em diferentes fatores como o ambiente de aplicação, alcance de detecção, latência e custo. No Brasil, a empresa de referência em detecção de incêndio no setor do agronegócio é a **umgrauemeio**, que opera as detecções de forma remota, capturando as imagens de câmera por torres locais de observação. Quando o produtor está localizado dentro da área de cobertura das torres já existentes, há planos muito acessíveis que utilizam dessa infraestrutura. Em propriedades fora dessa área, o custo se torna um pouco maior, exigindo a instalação de novas torres. Dessa forma, é preciso discernir as necessidades reais do cliente. Ponderando a relação custo-benefício, a infraestrutura da propriedade e a necessidade de atuação local e autônoma.
 
-| Tecnologia                                                                | Ambiente Ideal                                      | Latência de Detecção                                  | Custo de Implantação                                                        | Principais Limitações                                                                                                                                                                  |
-| :------------------------------------------------------------------------ | :-------------------------------------------------- | :------------------------------------------------------- | :---------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Detectores de Fumaça Convencionais** (Ópticos / Iônicos)       | Ambientes internos e fechados                       | Segundos a minutos (após acúmulo de partículas)       | Muito baixo                                                                   | **Inviáveis em áreas abertas.** A dispersão pelo vento impede que partículas de fumaça atinjam o sensor físico em concentrações suficientes.                               |
-| **Câmeras Térmicas / Infravermelho (FLIR)**                       | Áreas abertas e industriais                        | Quase instantâneo (segundos)                            | Extremamente alto (milhares de dólares por nó)                              | Custo proibitivo para cobertura em larga escala; exigem calibração térmica periódica; sensíveis a superfícies metálicas aquecidas pelo sol.                                       |
-| **Sensoriamento Remoto por Satélite** (INPE, MODIS, FIRMS, GOES)   | Macro monitoramento regional e continental          | Horas a dias (depende da órbita)                        | Baixo para o usuário final (dados públicos)                                 | Resolução espacial grosseira (dezenas a centenas de metros por pixel); detectam o incêndio apenas quando já tomou proporções desastrosas; atraso inviabiliza contenção imediata. |
-| **Sentinela** (Visão Computacional na Borda + Módulos de Câmera) | **Áreas abertas com linha de visão direta** | **Instantâneo (1 a 3 segundos de confirmação)** | **Variável** (diretamente atrelado à qualidade das câmeras adotadas) | Depende de campo de visão desobstruído. A eficácia, o alcance e a nitidez dependem diretamente da qualidade do conjunto óptico adotado.                                              |
+## O Que é o Sentinela e Como Funciona
 
-### Considerações Práticas sobre Custo e Limitações:
+O Sentinela é um sistema de monitoramento local autônomo e altamente eficiente em recursos computacionais. Um computador central consome as imagens das câmeras via protocolo RTSP (Real-Time Streaming Protocol), processa as imagens por uma rede neural com segmentação e realiza o pós-processamento aplicando diversas estratégias de validação das detecções identificadas pela rede neural. Conforme as detecções sejam validadas, pode realizar atuações no meio físico como a ativação de sirenes de emergência, desligamento de redes elétricas, ativação de mecanismos de controle de fogo, etc. O programa de monitoramento não depende de nenhum recurso computacional ou de rede externo.
 
-* **Custo em Função da Qualidade Óptica:** O custo de implantação não deve ser considerado arbitrariamente baixo. Ele depende diretamente da qualidade dos módulos de câmera escolhidos. Câmeras com sensores superiores, maior alcance dinâmico, lentes adequadas e maior resolução elevam o custo por nó, mas aumentam substancialmente a distância útil de monitoramento e a confiabilidade das predições.
-* **Detecção Noturna e Comportamento no Escuro:** Embora a falta de luz ambiente dificulte a percepção visual padrão e a identificação de colunas de fumaça sem iluminação infravermelha auxiliar, o fogo emite luminosidade própria ao queimar, tornando-se um ponto de alto contraste no escuro. A resposta exata do sistema sob escuridão total e o comportamento do ganho automático dos sensores constituem uma hipótese de teste prático prevista no projeto.
-* **Processamento e Atuação Local:** A inteligência não depende de conexão com a nuvem para operar, funcionando em rede local dedicada com acionamento físico imediato.
+## Demonstrações
 
----
+### Processamento de Detecção Direta
 
-## 3. Dados de Treinamento e Atribuição de Créditos
-
-O modelo de visão computacional foi treinado para segmentação de instâncias com base em dados curados e anotados na plataforma Roboflow:
-
-* **Dataset:** `fire-smoke-segmentation` (Versão 1)
-* **Fonte:** [Roboflow Universe - fire-smoke-segmentation-3ym8x-2wv2q](https://app.roboflow.com/jose-anselmo-ferreira-matos/fire-smoke-segmentation-3ym8x-2wv2q/1)
-* **Volume de Dados:** 3.665 imagens anotadas com polígonos de segmentação para 2 classes distintas:
-  * `Classe 0`: **Fogo**
-  * `Classe 1`: **Fumaça**
-* **Licença:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
-
-A rotulagem por máscaras de segmentação poligonal (em oposição a caixas delimitadoras simples) foi o fator determinante para permitir o cálculo preciso da área real ocupada pela chama no campo visual.
-
----
-
-## 4. Estrutura do Repositório
-
-```text
-├── bytetrack.yaml               # Parâmetros de rastreamento temporal ByteTrack
-├── data.yaml                    # Metadados das classes e caminhos do dataset
-├── pyproject.toml               # Gerenciamento de dependências via UV (Python 3.12, ROCm, ONNX, OpenCV)
-├── runs/
-│   └── fire_alarm_v4/           # Pesos e artefatos de treinamento (4 classes: Fogo, Fumaça, Nuvens, Sol)
-│       └── weights/
-│           └── best.onnx        # Modelo exportado e otimizado em formato ONNX
-├── pio_cam/                     # Firmware do nó de captura de vídeo ESP32-CAM (PlatformIO)
-│   ├── platformio.ini           # Configurações de compilação da placa ESP32
-│   └── src/
-│       ├── CameraWebServer.ino  # Servidor MJPEG streaming na rede local (IP fixo 192.168.1.10)
-│       ├── board_config.h       # Mapeamento de pinos do sensor OV5640
-│       └── secrets.h            # Credenciais de Wi-Fi e rede
-├── pio_siren/                   # Firmware do nó atuador da sirene ESP32 (PlatformIO)
-│   ├── platformio.ini           # Configurações de compilação da placa ESP32
-│   └── src/
-│       ├── WebServer.ino        # Servidor web com endpoints REST para acionamento (/api/activate)
-│       └── secrets.h            # Credenciais de rede e IP fixo (192.168.1.11)
-├── src/
-│   └── detection/
-│       ├── sentinel/            # Pacote modular do motor de monitoramento Sentinela
-│       │   ├── main.py          # Ponto de entrada e orquestração do sistema
-│       │   ├── config.py        # Configurações globais, thresholds e constantes de tempo
-│       │   ├── camera_video_capture.py # Ingestão de vídeo multithreaded (Zero-Lag)
-│       │   ├── frame_processor.py # Inferência ONNX, decodificação de máscaras e NMS
-│       │   ├── video_monitoring_engine.py # Loop de monitoramento, rate-limiter e máquina de estados
-│       │   ├── temporal_filter.py # Filtros temporais em deques deslizantes com histerese
-│       │   ├── actuator_controller.py # Cliente HTTP assíncrono para os nós atuadores
-│       │   └── logger.py        # Logger com auto-limpeza diária de logs obsoletos (30 dias)
-│       ├── infer.py             # Script auxiliar de teste e validação preliminar
-│       ├── train.py             # Rotina de treinamento do modelo
-│       └── export.py            # Rotina de exportação para ONNX
-└── storage/                     # Dados persistidos em tempo de execução
-    ├── logs/                    # Arquivos diários de log da aplicação
-    └── incidents/               # Gravações periciais de vídeo dos eventos de fogo
-```
-
----
-
-## 5. Arquitetura Geral do Sistema
-
-O sistema foi arquitetado de forma agnóstica à câmera: qualquer dispositivo que forneça um fluxo de vídeo contínuo (RTSP ou HTTP) na rede local pode atuar como nó de captura. No ambiente de testes de bancada deste repositório, utilizou-se um ecossistema distribuído com nós microcontrolados dedicados (ESP32) comunicando-se via rede local com o servidor de borda:
-
-```mermaid
-flowchart LR
-    subgraph Captura ["1. Nó de Captura (ESP32-CAM + Shield MB)"]
-        CAM["Módulo ESP32-CAM + Shield MB<br>Sensor OV5640 (QVGA 320x240)"] --> STREAM["Servidor MJPEG Stream<br>http://192.168.1.10:81/stream"]
-    end
-
-    subgraph Processamento ["2. Nó Sentinela (Servidor de Borda Dedicado)"]
-        STREAM --> THREAD_CAP["CameraVideoCapture<br>(Thread Leitora Zero-Lag)"]
-        THREAD_CAP --> RATE_LIMIT["Rate Limiter (5 FPS)"]
-        RATE_LIMIT --> ONNX_CORE["Inferência Otimizada ONNX (YOLOv8-Seg)"]
-        ONNX_CORE --> DECISION{"Motor de Decisão<br>(Degraus Temporais + Histerese)"}
-    end
-
-    subgraph Atuacao ["3. Nó Atuador (Alarme IoT)"]
-        DECISION -->|POST /api/activate| ACT_HTTP["Servidor Web REST ESP32<br>http://192.168.1.11:80"]
-        ACT_HTTP --> RELAY["Módulo Relé Optoacoplado 5V"]
-        RELAY --> SIREN["Sirene Automotiva Industrial 12V<br>(Fonte Dedicada 12V)"]
-    end
-```
-
-### Dinâmica da Operação e Nós de Hardware:
-
-1. **Nó de Captura (ESP32-CAM):** O módulo de câmera captura o vídeo da área vigiada e disponibiliza a transmissão contínua MJPEG na rede local com endereço IP fixo (`192.168.1.10:81/stream`).
-2. **Nó Sentinela (Servidor de Borda Dedicado):** O computador central consome os quadros através de uma thread leitora desacoplada e executa a inferência direta via runtime ONNX sem carregar bibliotecas pesadas de treinamento, garantindo processamento rápido, frio e contínuo.
-3. **Nó Atuador (ESP32 + Sirene 12V):** Ao consolidar um evento de fogo, o Sentinela despacha uma requisição HTTP REST assíncrona para o nó atuador (`192.168.1.11:80/api/activate`), acionando o relé mecânico isolado que chaveia a sirene física de alta intensidade.
-
-### O Circuito Físico e Montagem de Bancada:
-
-A bancada de testes de desenvolvimento e validação foi montada de forma enxuta e funcional dividida em dois nós físicos:
-
-1. **Nó de Visão (Captura):**
-
-   * **Módulo ESP32-CAM (Ai-Thinker):** Equipado com sensor óptico OV5640 transmitindo fluxo de vídeo contínuo MJPEG em resolução nativa QVGA (320×240).
-   * **Shield ESP32-CAM-MB:** Placa-base acoplada ao módulo contendo interface serial USB-UART (CH340), botão de reset e conector Micro-USB, fornecendo alimentação regulada estável de 5V e dispensando adaptadores FTDI avulsos na bancada.
-2. **Nó de Atuação (Alarme IoT):**
-
-   * **Microcontrolador:** 1x ESP32 NodeMCU executando o servidor REST HTTP assíncrono.
-   * **Módulo Relé:** Relé de 2 canais com acionamento optoacoplado e LED indicador de estado.
-   * **Atuador Sonoro:** Sirene de marcha a ré automotiva (12V).
-   * **Alimentação e Conectividade:** Conector Jack P4 fêmea para entrada de 12V da fonte externa e jumpers para interligação dos sinais lógicos (GPIO) e alimentação.
-
-### Construção Customizada do Servidor de Borda (Mini PC):
-
-O processamento do Sentinela foi dimensionado para executar localmente em hardware acessível, sem dependência de placas de vídeo dedicadas de alto consumo:
-
-* **Gabinete:** **Metalfish S3** em alumínio escovado — dimensões minúsculas de apenas **200 × 105 × 250 mm** (~4,5 litros de volume total), garantindo pegada física mínima na bancada ou em campo.
-* **Processador:** Intel Core i7-3770 (4 núcleos / 8 threads @ 3.4 GHz)
-* **Memória:** 16 GB DDR3 Dual-Channel
-* **Placa-Mãe:** Bluecase BMBH61-D (Chipset Intel H61)
-* **Gestão Térmica:** Substituição do cooler padrão pelo air cooler **Metalfish DH380**. Em teste contínuo de estresse a 100% de CPU por 20 minutos, a temperatura máxima caiu de **95°C para 83°C–84°C estáveis**.
-* **Deploy e Confiabilidade:** Planejado para execução conteinerizada em **Docker** (`docker compose` com flag `--restart unless-stopped`), garantindo inicialização automática como serviço (*headless*) caso o sistema reinicie após falta de energia.
-
----
-
-## 6. Lógica de Decisão do Sentinela
-
-Para evitar o acionamento indevido de sirenes em locais isolados e garantir resposta proporcional à intensidade do fogo, o Sentinela aplica um conjunto estrito de regras determinísticas com concorrência e histerese:
-
-```mermaid
-flowchart TD
-    FRAME[Quadro Capturado pela Câmera] --> ZERO_LAG["CameraVideoCapture<br>(Ingestão Multithreaded Zero-Lag)"]
-    ZERO_LAG --> RATE["Rate Limiter (Cravado em 5 FPS / 200ms)"]
-    RATE --> INFER["Inferência ONNX YOLOv8s-seg (4 Classes)"]
-    INFER --> NMS["Filtragem NMS: cv2.dnn.NMSBoxes"]
-    NMS --> MASK["Decodificação das Máscaras Poligonais"]
-  
-    MASK --> COV_CHECK{"Área da Chama >= Limiar Mínimo?<br>(mask_coverage >= 0.1%)"}
-    COV_CHECK -- Não --> APPEND_NEG["Inserir Negativo (False) nos Deques"]
-    COV_CHECK -- Sim --> APPEND_POS["Inserir Positivo (True) nos Deques"]
-  
-    subgraph DEGRAUS ["Degraus Temporais de Ativação"]
-        L1["Nível 1: Janela 4s (20 frames) | Threshold >= 50% (2s de fogo)"]
-        L2["Nível 2: Janela 16s (80 frames) | Threshold >= 25% (4s de fogo)"]
-        L3["Nível 3: Janela 64s (320 frames) | Threshold >= 12.5% (8s de fogo)"]
-    end
-  
-    APPEND_POS & APPEND_NEG --> L1 & L2 & L3
-  
-    L1 & L2 & L3 --> TRIGGER_CHECK{"Algum Degrau Cheio e Validado?"}
-    TRIGGER_CHECK -- Sim --> STATE_ACTIVE{"Alarme Já Estava Ativo?"}
-    STATE_ACTIVE -- Não --> TURN_ON["ATIVAR ALARME<br>Dispara POST /api/activate<br>Limpa Apenas Deque de Desativação"]
-    STATE_ACTIVE -- Sim --> MAINTAIN["Manter Sirene Ligada"]
-  
-    TRIGGER_CHECK -- Não --> DEACT_CHECK{"Deque de Desativação:<br>Janela de 8s Cheia e Fogo < 12.5%?"}
-    DEACT_CHECK -- Sim --> STATE_OFF{"Alarme Já Estava Desligado?"}
-    STATE_OFF -- Não --> TURN_OFF["DESLIGAR ALARME<br>Dispara POST /api/deactivate<br>Limpa Apenas Deques de Ativação"]
-    STATE_OFF -- Sim --> NO_ALARM["Manter Alarme em Repouso"]
-    DEACT_CHECK -- Não --> NO_ALARM
-```
-
-### Detalhamento das Regras de Engenharia:
-
-1. **Ingestão Zero-Lag e Limitador de Cadência (`MAX_PROCESSED_FPS = 5`):**
-
-   * **Buffer Unitário:** A classe `CameraVideoCapture` isola a recepção de pacotes de rede em uma thread secundária. A thread principal lê apenas a referência mais recente (`latest_frame`), descartando frames antigos sem decodificá-los, eliminando qualquer atraso cumulativo no OpenCV.
-   * **Cadência Cravada:** Utilizando `time.perf_counter()`, o motor de inferência mantém o ciclo estritamente em **200 ms por quadro (5.0 FPS)**, deixando a CPU do servidor de borda operando fria com carga mínima.
-2. **Validação de Área de Cobertura (`TARGET_MINIMUM_COVERAGE = 0.001`):**
-
-   * Em vez de confiar apenas na pontuação de probabilidade (*confidence score*), o algoritmo avalia a razão de píxeis ativos da máscara em relação ao total da tela:
-     $$
-     \text{mask\_coverage} = \frac{\sum \text{píxeis da máscara}}{\text{largura} \times \text{altura}}
-     $$
-   * Se a cobertura for inferior a 0,1% do enquadramento, o quadro é ignorado. Isso elimina disparos decorrentes de pequenas faíscas distantes, reflexos momentâneos de luz solar em folhas ou insetos voando próximos à lente.
-3. **Filtros Temporais em Degraus de Exposição:**
-
-   * O fogo em campo aberto pode surgir como uma labareda repentina e forte ou como um foco incipiente intermitente fustigado pelo vento. Para responder adequadamente a ambos os cenários, o Sentinela utiliza múltiplos deques simultâneos em potências de tempo:
-     * **Nível 1 (Chama violenta/alta exposição):** Janela de 4 segundos (20 frames). Exige 50% de presença (ao menos **2 segundos** com fogo).
-     * **Nível 2 (Chama moderada):** Janela de 16 segundos (80 frames). Exige 25% de presença (ao menos **4 segundos** acumulados com fogo).
-     * **Nível 3 (Chama intermitente/distante):** Janela de 64 segundos (320 frames). Exige 12.5% de presença (ao menos **8 segundos** dispersos na janela).
-   * A validação de qualquer um dos níveis é suficiente para armar o sistema.
-4. **Lógica de Desativação Desacoplada e Histerese Assimétrica:**
-
-   * **Desacoplamento:** O desarme do alarme **não compartilha os deques de ativação**. Ele possui um deque próprio de desativação configurado para **8 segundos** (40 frames) com limiar $< 12.5\%$ de fogo residual.
-   * **Prevenção de Repique (*Anti-Flapping*):** Ao transicionar de estado (de inativo para ativo, ou vice-versa), o motor limpa **apenas os filtros do tipo oposto**. Isso impede que o alarme fique oscilando (ligando e desligando rapidamente) se a chama estiver na borda de detecção.
-5. **Decisão de Projeto: Supressão do Cálculo de Taxa de Crescimento:**
-
-   * Em cenários industriais fechados (como caldeiras ou cozinhas), é comum medir a velocidade de expansão do fogo para determinar se a chama está fora de controle antes de agir.
-   * **Em áreas externas abertas (florestas e plantações), essa métrica foi propositalmente omitida.** Em reservas ambientais ou áreas agrícolas, a política é de **tolerância zero**: a presença confirmada de fogo, independentemente de estar crescendo ou estável, já é uma anomalia severa que exige intervenção imediata. Esperar o fogo crescer para confirmar o alerta aumentaria desnecessariamente o tempo de resposta e o risco de devastação.
-
----
-
-## 7. Demonstrações e Resultados Visuais
-
-### Segmentação de Instâncias nos Dados de Validação
-
-Visualização das predições do modelo com a sobreposição precisa das máscaras de píxeis para fogo e fumaça:
+O vídeo abaixo revela exatamente o que o programa de monitoramento "enxerga" durante o processamento dos resultados entregues pela rede neural na estratégia de detecção direta por chamas. No canto superior esquerdo é possível observar um texto indicativo quando o programa considera que o incêndio está ativo. O vídeo utilizado como base foi baixado do site [UltimateChase](http://ultimatechase.com/). Caso a plataforma não renderize o vídeo, por favor, clique em "Assistir ao vídeo".
 
 <div align="center">
-  <img src="runs/fire_alarm_v2/val_batch0_pred.jpg" alt="Predição do Modelo com Máscaras de Segmentação" width="850px" />
-  <p><em>Figura 1: Validação do modelo com delimitação geométrica precisa dos focos de incêndio e fumaça.</em></p>
-</div>
-
-### Desempenho e Métricas de Treinamento
-
-| Curvas de Perda e Convergência (mAP50 / mAP50-95) | Matriz de Confusão Normalizada |
-| :------------------------------------------------: | :-----------------------------: |
-|                                                    |                                |
-
----
-
-### Demonstrações em Vídeo
-
-#### Validação Integrada do Sistema (Detecção, Rede e Acionamento)
-
-Demonstração do Sentinela em execução contínua: recepção da transmissão de vídeo do nó de câmera ESP32-CAM via rede local, processamento com decodificação de máscaras e inferência ONNX em tempo real, validação do degrau temporal, envio do comando REST de ativação para o nó da sirene e desligamento seguro com histerese:
-
-<div align="center">
-  <video src="demo.mp4" width="420px" controls></video>
+  <video src="assets/demonstracao_processamento_fogo.mp4" width="420px" controls></video>
   <p>
-    <a href="demo.mp4">▶️ <strong>Assistir ao vídeo da demonstração (demo.mp4)</strong></a>
+    <a href="assets/demonstracao_processamento_fogo.mp4"><strong>Assistir ao vídeo</strong></a>
   </p>
-  <p><em>Vídeo 1: Demonstração prática do pipeline completo do Sentinela em funcionamento.</em></p>
 </div>
 
-##### Interpretação Prática da Demonstração:
+### Processamento de Detecção Indireta 
 
-* **Cadência Cravada em 5 FPS (`MAX_PROCESSED_FPS = 5`):** Nota-se na atualização dos quadros e nos registros de console que o motor opera deliberadamente a **5 quadros por segundo (ciclo exato de 200 ms)**. Em monitoramento de incêndios em áreas abertas, processar vídeo a 30 ou 60 FPS representaria um desperdício desnecessário de processamento e calor. A cadência de 5 FPS garante 5 amostragens visuais por segundo — margem temporal abundante para acompanhar a evolução física da chama — mantendo a CPU do mini PC operando fria e com folga térmica contínua.
-* **Sinalização Visual da Ativação (LED do Relé):** A validação foi gravada às 03:00 da madrugada em ambiente residencial. Por motivos óbvios de tranquilidade pública, a sirene automotiva de ré foi mantida fisicamente desligada da alimentação; a confirmação instantânea do disparo físico pode ser acompanhada pelo **LED indicador de estado acoplado ao módulo relé de 2 canais**, que acende no momento exato em que a requisição de acionamento é recebida.
-* **Detecção Rápida nos Primeiros Segundos:** O fogo é detectado logo no início da cena porque atinge os parâmetros do **primeiro degrau temporal de ativação (Nível 1: janela de 4 segundos com threshold de 50%)**, confirmando com precisão a persistência da chama sem falsos disparos.
-* **Desativação Retardada com Histerese:** Quando a chama cessa, nota-se que o relé não desliga imediatamente. Esse comportamento é proposital e decorre da **regra de desativação desacoplada**, que exige que a janela móvel de **8 segundos registre menos de 12.5% de presença de fogo** para considerar o evento totalmente extinto, prevenindo oscilações bruscas (*alarm flapping*).
+Já o vídeo abaixo revela o que o programa "enxerga" durante o processamento dos resultados pela estratégia de detecção indireta por fumaça. Novamente, no canto superior esquerdo, é possível observar um texto indicativo quando o programa considera que o incêndio está ativo. O vídeo utilizado é de autoria da [HPWREN](https://www.hpwren.ucsd.edu/) (High Performance Wireless Research and Education Network). Caso a plataforma não renderize o vídeo, por favor, clique em "Assistir ao vídeo".
 
----
+<div align="center">
+  <video src="assets/demonstracao_processamento_fumaca.mp4" width="420px" controls></video>
+  <p>
+    <a href="assets/demonstracao_processamento_fumaca.mp4"><strong>Assistir ao vídeo</strong></a>
+  </p>
+</div>
 
-## 8. Como Executar
+### Integração com Microcontroladores
 
-### 1. Instalação do Ambiente
+Este vídeo demonstra o funcionamento do ciclo completo de detecção e atuação. O programa de monitoramento consome o vídeo em tempo real do ESP32 CAM via rede Wi-Fi, processa o vídeo e conforme as interpretações, envia uma requisição HTTP para o ESP32, que então comanda que o relé feche o circuito. Este vídeo foi gravado durante a noite. Por isso, a sirene permaneceu desligada. A ativação pode ser confirmada visualmente pelo LED do relé, que acende assim que o contato é fechado.
 
-Recomenda-se o uso do gerenciador de pacotes [`uv`](https://docs.astral.sh/uv/):
+<div align="center">
+  <video src="assets/demonstracao_microcontrolador.mp4" width="420px" controls></video>
+  <p>
+    <a href="assets/demonstracao_microcontrolador.mp4">▶️ <strong>Assistir ao vídeo</strong></a>
+  </p>
+</div>
 
-```bash
-git clone https://github.com/jafmatos/cv_fire_alarm.git
-cd cv_fire_alarm
+## Treinamento da Rede Neural
 
-# Sincronizar o ambiente virtual isolado
-uv sync
+O treinamento da rede neural foi realizado utilizando a técnica de transfer learning, que consiste em congelar partes estruturais de uma rede neural que já é capaz de identificar objetos de forma confiável e adaptar alguns de seus componentes para detectar, classificar e segmentar objetos que originalmente ela não foi treinada para lidar.
+
+### Dados de Treinamento
+
+As versões iniciais do modelo foram treinadas utilizando um conjunto de dados de detecção sem segmentação incluindo apenas duas classes: "Fogo" e "Fumaça". Posteriormente, houve a necessidade de utilizar máscaras de segmentação para poder determinar a área de cobertura dos objetos identificados em relação ao tamanho da imagem, novamente, incluindo apenas duas classes: "Fogo" e "Fumaça". Após uma série de testes grosseiros, percebeu-se que o modelo tinha uma tendência de confundir o sol com fogo e as nuvens com fumaça, o que é inadmissível em um dispositivo que irá operar exatamente em áreas externas em que esses objetos estarão visíveis constantemente. Por isso, novamente o conjunto de dados teve de evoluir. Para tanto, foram mesclados dois conjuntos de dados: um com as classes de "Fogo" e "Fumaça" e outro com as classes de "Sol" e "Nuvens". Assim, a rede neural seria capaz de distinguir explicitamente entre os objetos.
+
+Na versão do modelo treinada com o conjunto de dados mesclado, foi identificado um descompasso das métricas de treinamento (eram muito mais altas que o esperado) em decorrência da formação dos conjuntos de dados que eram compostos por diversos frames de um mesmo vídeo. Às vezes os frames de um mesmo vídeo estavam no conjunto de treino, no conjunto de validação e no conjunto de teste, cada um contendo frames extremamente similares uns aos outros. Como consequência, durante o treinamento, o modelo apresentava uma perda por época menor do que deveria e dessa forma não aprendia da forma mais eficiente possível. Então, o conjunto de dados mesclado sofreu uma grande mudança. Foram segregados rigorosamente os frames originados de uma mesma fonte, garantindo que não haja frames do mesmo vídeo entre os conjuntos de treino, validação e teste. Além de descartar os frames extremamente similares para evitar que a rede neural aprendesse muitos detalhes sobre um domínio muito específico e para favorecer a generalização. Dessa forma, o modelo chegou à sua versão mais atual com métricas de treinamento mais realistas e com ótima capacidade de detecção dos objetos.
+
+### Métricas de Treinamento
+
+#### Matriz de Confusão Normalizada
+
+Como pode ser observado abaixo, o modelo teve uma capacidade ótima de diferenciar todos os objetos existentes no conjunto de dados. Tendo confundido pouquíssimas vezes entre "Fogo" e "Sol" e entre "Fumaça" e "Nuvens". Exatamente como planejado ao retreinar o modelo.
+
+Também é possível perceber que apesar de a matriz de confusão parecer ótima no geral, o modelo apresentou uma confusão notável entre o fundo da imagem e algumas classes, especialmente a classe "Nuvens" e as duas principais classes: "Fogo" e "Fumaça".
+
+![Matriz de Confusão Normalizada](assets/confusion_matrix_normalized.png)
+
+#### Progresso das Pontuações de Perda
+
+Na imagem abaixo, podemos observar diversos gráficos que evidenciam como as pontuações de perda evoluíram com o passar das épocas de treinamento. É possível perceber que ao longo das épocas, as principais pontuações de perda caíram consistentemente, tanto na etapa de treinamento quanto na etapa de validação, evidenciando que a rede neural de fato aprendeu sinais valiosos e se tornou capaz de generalizar.
+
+Também podemos perceber que os gráficos de precisão e recall estão em patamares ideais para um treinamento com dados reais e ruidosos. No entanto, a métrica mAP50-95 está numericamente abaixo da média considerada como ideal para produção. Porém, essa observação deve ser tomada com muito cuidado, considerando que duas das classes do conjunto de dados são notoriamente difíceis de detectar com muita confiança devido à sua natureza amorfa e semi-translúcida, muitas vezes sem contornos marcantes. São elas: "Fumaça" e "Nuvens".
+
+![Pontuações de Perda](assets/results.png)
+
+## Monitoramento em Tempo Real
+
+### Processamento da Imagem com ONNX Runtime
+
+A fim de poder processar os frames do vídeo de forma mais econômica em recursos computacionais, o modelo treinado foi exportado e utilizado no formato ONNX (Open Neural Network Exchange). A utilização do modelo por este método, no entanto, exige um pós-processamento de uma complexidade notável. Por isso, o programa de monitoramento encapsula toda a lógica do processamento dos frames na classe FrameProcessor, que recebe nada mais que a imagem a ser analisada e retorna uma lista de objetos com informações sobre todas as detecções que o modelo encontrou, devidamente filtradas pelo algoritmo NMS (Non-Maximum Suppression) que elimina detecções redundantes.
+
+Abaixo, um diagrama que representa a estrutura e as relações entre as classes desta fase do monitoramento.
+
+```mermaid
+classDiagram
+
+class FrameProcessor {
+    +InferenceSession session
+    +String session_out_name_0
+    +String session_out_name_1
+    +String session_in_name
+    +int preprocess_image_size
+    +float min_confidence
+    +float min_nms_iou
+    +List~String~ class_names
+    +int num_classes
+    +Callable[[Exception], None] on_exception
+
+    +process_image(image: np.ndarray) List~Detection~
+}
+
+class Detection {
+    +int id
+    +String class_name
+    +int class_index
+    +float confidence
+    +np.ndarray box
+    +np.ndarray mask
+    +float mask_coverage
+}
+
+FrameProcessor ..> Detection : Retorna
 ```
 
-### 2. Configuração de Parâmetros
+### Filtros Temporais
 
-No arquivo [`src/detection/sentinel/config.py`](src/detection/sentinel/config.py), configure os endereços IP dos nós ESP32 e parâmetros do motor:
+Em um projeto sério, jamais poderíamos confiar cegamente nas detecções da rede neural. Afinal, inteligências artificiais também cometem erros. E nesse caso, podem ver um objeto onde ele não está ou não ver um objeto onde ele está. Para lidar com essa volatilidade, foram implementados filtros temporais no centro dos motores de decisão, tendo papel de extrema importância em como o programa interpreta os resultados do modelo.
 
-```python
-VIDEO_STREAM_IP = "192.168.1.10"                # IP estático do nó de câmera ESP32-CAM
-SIREN_IP = "192.168.1.11"                       # IP estático do nó atuador da sirene
-MAX_PROCESSED_FPS = 5                           # Cadência do rate limiter em FPS
-```
+Em resumo, a cada frame de um vídeo, os filtros temporais registram determinadas informações sobre as detecções e calculam métricas relativas a essas informações. Cada filtro recebe seus próprios parâmetros que ditam quanta informação é necessária e quais são os limites das métricas calculadas para confirmar a presença de um possível incêndio.
 
-### 3. Inicialização do Monitoramento
+Atualmente, os filtros temporais se dividem em dois principais tipos. O filtro de presença e o filtro por regressão linear. O filtro de presença faz uma única pergunta: "Nos últimos X frames, o objeto foi detectado em ao menos Y% deles?". Já o filtro por regressão linear, faz uma pergunta um pouco mais complexa: "Nos últimos X frames, a informação sobre essa detecção aumentou em ao menos Y?".
 
-```bash
-uv run python src/detection/sentinel/main.py
-```
+### Estratégias de Detecção
+
+O programa de monitoramento conta com diferentes estratégias de detecção de incêndio completamente independentes. Um incêndio pode ser detectado tanto ao constatar de forma visualmente direta a presença de fogo descontrolado como ao identificar uma nuvem de fumaça compatível com incêndio. Devido à complexidade e à diferença enorme entre essas estratégias, foi implementada uma arquitetura que permite que elas existam e operem de forma completamente desacoplada.
+
+#### Detecção Direta por Chamas
+
+A primeira, mais simples e mais rápida estratégia de detecção de incêndio é a detecção direta por chamas. A cada frame, é verificado que há um objeto identificado como fogo. Se ele supera uma área de cobertura mínima na imagem e se a rede neural tem certeza o suficiente, então o estado da detecção é registrado em um filtro temporal de presença. Assim que o filtro temporal estiver cheio, o programa começa a validar os resultados do cálculo de percentual de presença do filtro temporal. Se durante o período daquele filtro houver uma presença maior ou igual à configurada para ele, então o programa considera o incêndio como detectado.
+
+Não é utilizado apenas um filtro temporal, e sim três. Os filtros temporais são dispostos em degraus. Permitindo que um incêndio mais facilmente detectável seja detectado mais rápido e ao mesmo tempo permitindo que um incêndio mais dificilmente detectável ainda seja detectado, mas em um pouco mais de tempo.
+
+| Tempo (s) | Presença Mínima |
+| :-------- | :-------------- |
+| 4         | 50.0%           |
+| 16        | 25.0%           |
+| 64        | 12.5%           |
+
+Da forma que os degraus estão configurados, um incêndio pode ser detectado em 4 segundos caso esteja muito presente nas detecções com confiança acima do mínimo definido. Ou então em até 64 segundos caso seja um incêndio mais difícil de detectar. Estes parâmetros exigem ajustes com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
+
+#### Detecção Indireta por Fumaça
+
+A segunda, mais complexa e mais lenta estratégia é a detecção indireta por fumaça. Essa estratégia consiste em analisar não apenas a presença da fumaça no vídeo, mas também o comportamento do objeto. Naturalmente, fumaça de incêndio tende a subir e a crescer em volume. Essas são duas coisas que a segmentação nos permite observar com mais precisão. A cada frame, as detecções de fumaça passam por um algoritmo próprio de rastreamento que atribui a elas um identificador único. Utilizando esse identificador único, os filtros temporais por regressão linear são capazes de separar a quais focos certas informações pertencem.
+
+Além de monitorar o comportamento da fumaça, também foi permitido que as mudanças fossem detectadas em diferentes intensidades. Para isso, foram utilizados filtros temporais em degraus. Por exemplo, se a fumaça teve tendência de subir visualmente a uma taxa de X por frame nos últimos Y frames, o programa de monitoramento considera que há um incêndio detectado. Se a fumaça teve tendência de subir um pouco mais devagar, mas por mais tempo, então o programa de monitoramento também considera que há um incêndio. Isso permite três coisas: que incêndios que crescem mais rápido sejam detectados em menos tempo, que incêndios que crescem mais devagar sejam detectados e que incêndios mais distantes da câmera também sejam detectados.
+
+##### Crescimento do Centróide
+
+Para sabermos se o objeto tende a subir, a cada frame foram calculados os centróides verticais com base nas máscaras de segmentação. Dessa forma, não foi considerada unicamente a altura que a caixa de detecção alcança, mas também a distribuição visual da massa de fumaça. Se a massa se concentra na parte superior da caixa, o centróide tende a ser mais alto. Se a massa se concentra na parte inferior da caixa, o centróide tende a ser mais baixo.
+
+Naturalmente, o centróide pode variar de mais baixo para mais alto conforme o tamanho do frame for maior ou menor em altura. Por isso, o centróide é normalizado antes de todos os cálculos dos filtros temporais.
+
+Os filtros temporais referentes ao crescimento do centróide nesse momento estão configurados da seguinte maneira.
+
+| Modo de Cálculo  | Tempo (s) | Crescimento |
+| :--------------- | :-------- | :---------- |
+| Absoluto         | 16        | 0.12500     |
+| Absoluto         | 64        | 0.06250     |
+| Absoluto         | 256       | 0.03125     |
+
+O modo de cálculo dos filtros temporais define a forma como a métrica alvo é calculada. Para cálculo absoluto, o crescimento é calculado em um número contínuo. Já para o cálculo relativo, o crescimento é calculado com base em um valor inicial.
+
+De tal maneira, o programa de monitoramento considera um foco de fumaça como originado por um incêndio em três casos: se em 16 segundos o centróide aumentar em 12.5%, se em 64 segundos o centróide aumentar em 6.25% ou se em 256 segundos o centróide aumentar em 3.125%. Estes parâmetros exigem ajustes com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
+
+###### Demonstração Visual do Cálculo de Centróide da Fumaça
+
+Abaixo, é possível observar o centróide de massa vertical que é representado pela linha horizontal azul. Note que a máscara de segmentação da fumaça indica claramente uma maior concentração na parte superior da caixa de detecção. Por isso, o centróide vertical, que é calculado com base nessa máscara, também está visivelmente acima do centro vertical da caixa.
+
+![Centróide da Fumaça](assets/centroide_massa_fumaca.png)
+
+###### Gráfico de Ritmos de Crescimento do Centróide
+
+![Ritmos de Crescimento do Centróide](assets/crescimento_centroide.png)
+_Gerado por IA_
+
+##### Crescimento da Área de Cobertura
+
+A segunda informação utilizada foi a área de cobertura do objeto, que calcula o quanto do frame é ocupado pela máscara de segmentação identificada. O método de cálculo dos filtros temporais para essa métrica é relativo. Ou seja, calcula o crescimento com base em um valor inicial, e não em um valor proporcional ao tamanho do frame. Os filtros temporais referentes ao crescimento da área de cobertura nesse momento estão configurados da seguinte maneira.
+
+| Modo de Cálculo | Tempo (s) | Crescimento |
+| :--------------- | :-------- | :---------- |
+| Relativo         | 16        | 1.00        |
+| Relativo         | 64        | 0.50        |
+| Relativo         | 256       | 0.25        |
+
+Dessa forma, o programa de monitoramento considera um foco de fumaça como originado por um incêndio em três casos: se em 16 segundos a área de cobertura aumentar em 100%, se em 64 segundos a área de cobertura aumentar em 50% ou se em 256 segundos a área de cobertura aumentar em 25%. Novamente, esses parâmetros devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
+
+###### Demonstração Visual do Cálculo de Área de Cobertura da Fumaça
+
+Nesta imagem, pode-se ver a máscara de segmentação da fumaça colorida de verde claro. A máscara de segmentação nos permite saber exatamente quantos pixels fazem parte do objeto detectado. Com base nisso, foi calculado o percentual da área de cobertura do objeto, dividindo a quantidade de pixels do objeto detectado pelo total de pixels no frame de acordo com suas dimensões.
+
+![Área de Cobertura da Fumaça](assets/area_de_cobertura_fumaca.png)
+
+###### Gráfico de Ritmos de Crescimento da Área de Cobertura
+
+![Ritmos de Crescimento da Área de Cobertura](assets/crescimento_cobertura.png)
+_Gerado por IA_
+
+##### Algoritmo de Rastreamento Próprio (IoS Tracker)
+
+Ao longo dos experimentos, foi observado um problema notável. Por muitas vezes, um incêndio não era detectado pela estratégia de detecção por fumaça por um motivo: o Byte Tracker clássico baseado em IoU (Intersection over Union) perdia com muita facilidade os identificadores dos objetos, quebrando as sequências de informações temporais.
+
+O Byte Tracker clássico é ótimo para a maioria dos casos. Mas, para o contexto deste projeto, infelizmente não apresentou resultados suficientemente confiáveis. Por isso, foi escrito um algoritmo de rastreamento próprio baseado em IoS (Intersection over Smaller), que dimensiona a métrica de resultado proporcionalmente ao tamanho da menor caixa de detecção.
+
+A cada frame, o rastreador recebe as novas detecções e compara com as detecções de referência dos rastreamentos ativos. Então, as caixas são comparadas entre si para atribuir às detecções seus identificadores adequados com base no estado do rastreador. Essa comparação ocorre da seguinte maneira: Primeiro, é verificado se o IoS entre as caixas a serem comparadas supera um valor mínimo desejado. Em seguida, é calculada a razão entre a área da caixa menor pela área da caixa maior. Se a razão também superar um valor mínimo desejado, então a caixa é considerada como adequada. Caso haja mais de uma caixa adequada para o mesmo rastreamento, o critério de desempate é a pontuação de compatibilidade, que nada mais é que a multiplicação entre o IoS e a razão entre as áreas das caixas. A detecção cuja caixa é a que apresentou maior pontuação de compatibilidade receberá o identificador e será definida como a nova caixa de referência. Cada rastreamento tem um tempo de vida (Time to Live) que é reiniciado assim que o algoritmo identificar uma caixa adequada ou decrementado quando o algoritmo não encontra uma caixa adequada nas detecções de um frame. Se o TTL chegar a zero, o rastreamento será descartado.
+
+Dessa maneira, é exigida uma similaridade tanto em localização como em tamanho das caixas. Quando o algoritmo não encontra nenhuma caixa adequada para determinado rastreamento, o algoritmo simplesmente espera por novas detecções.
+
+Agora, vamos falar dos resultados. Mesmo utilizando parâmetros muito generalistas para o IoS e razão mínima de proporcionalidade das caixas, em um determinado vídeo de experimento, o Byte Tracker identificou o mesmo incêndio com 11 identificadores diferentes ao longo do vídeo, tendo detectado o incêndio 5 minutos após os primeiros sinais de fumaça. Já o IoS Tracker identificou o mesmo incêndio com 4 identificadores diferentes ao longo do vídeo, tendo detectado o incêndio 3 minutos após os primeiros sinais de fumaça. Ambos os resultados poderiam ser otimizados aplicando um algoritmo NMS (Non-Maximum Suppression) mais rigoroso, evitando que o mesmo objeto seja detectado por duas caixas diferentes, mesmo que quase sem interseção alguma.
+
+### Gravação de Incidentes
+
+### Registros de Logs
+
+### Tratamento de Exceções
+
+## Integração com Microcontroladores
+
+## Custos
+
+## Como Executar
+
+## Referências
+
+- [Incêndios causam prejuízos de mais de R$ 14 bilhões no campo](https://g1.globo.com/economia/agronegocios/noticia/2024/09/26/incendios-causam-prejuizos-de-mais-de-r-14-bilhoes-no-campo.ghtml)
+
+### Dados
+
+- [Fire and Smoke Segmentation Dataset — Roboflow Universe (`khoi-v0jxf`)](https://universe.roboflow.com/khoi-v0jxf/fire-smoke-segmentation-3ym8x)
+- [Sol e Nuvens Dataset — Roboflow Universe (`ncolas-jordani`)](https://universe.roboflow.com/ncolas-jordani/testeeeee-icsnl)
+- [Ultimate Chase — Stock Footage and Storm Video Production Services](http://ultimatechase.com/)
+- [HPWREN — High Performance Wireless Research and Education Network](https://www.hpwren.ucsd.edu/)

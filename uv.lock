@@ -127,6 +127,7 @@ dependencies = [
     { name = "dotenv" },
     { name = "onnxruntime" },
     { name = "opencv-python" },
+    { name = "psrecord" },
     { name = "pydantic-settings" },
     { name = "pyserial" },
     { name = "supervision" },
@@ -143,6 +144,7 @@ requires-dist = [
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "onnxruntime", specifier = ">=1.31.1" },
     { name = "opencv-python", specifier = ">=5.0.0.93" },
+    { name = "psrecord", specifier = ">=1.4" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "supervision", specifier = ">=0.32.1" },
@@ -445,6 +447,18 @@ sdist = { url = "https://files.pythonhosted.org/packages/d9/89/5b8517baa72f84a67
 wheels = [
     { url = "https://files.pythonhosted.org/packages/db/f3/3996583dd2906297a637af12114deddf7658af6e683fedb83be061983fb5/protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl", hash = "sha256:89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2", size = 343223, upload-time = "2026-09-17T20:07:54.931Z" },
     { url = "https://files.pythonhosted.org/packages/e4/04/d52c7016b04b6c5108f26691f9d33ec82a9b65d041f1a9c771137693d618/protobuf-7.36.2-py3-none-any.whl", hash = "sha256:bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e", size = 179806, upload-time = "2026-09-17T20:07:58.211Z" },
+]
+
+[[package]]
+name = "psrecord"
+version = "1.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "psutil" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7a/6a/f863c303eae551325f4e36cdba607f072b988da5b85742e32c7c07d69226/psrecord-1.4.tar.gz", hash = "sha256:5977185488b5670239c7389519ca84cb904dddf1101fff36e445898d871454b1", size = 60707, upload-time = "2024-04-26T14:16:23.419Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4e/72/67fc1af72bb876ca72b9c496e6742254a3b54099d2580cc0d4b3a557f14e/psrecord-1.4-py3-none-any.whl", hash = "sha256:d07f63ac3a838a65bc9f75f32154d587d3b060d10a994eacd1805a6a03a7e713", size = 10364, upload-time = "2024-04-26T14:16:22.411Z" },
 ]
 
 [[package]]

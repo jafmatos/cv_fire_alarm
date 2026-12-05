@@ -75,7 +75,7 @@ class VideoInferenceEngine:
                         if not success:
                             break
 
-                        detections = self.frame_processor.process_image(frame)
+                        detections = self.frame_processor.process(frame)
                         frame = evaluator.assimilate(frame, detections)
 
                         video_writer.write(frame)
