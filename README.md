@@ -129,21 +129,23 @@ FrameProcessor ..> Detection : Retorna
 
 ### Filtros Temporais
 
-Em um projeto sério, jamais poderíamos confiar cegamente nas detecções da rede neural. Afinal, inteligências artificiais também cometem erros. E nesse caso, podem ver um objeto onde ele não está ou não ver um objeto onde ele está. Para lidar com essa volatilidade, foram implementados filtros temporais no centro dos motores de decisão, tendo papel de extrema importância em como o programa interpreta os resultados do modelo.
+Ao trabalhar com vídeos, seria muito limitante não poder analisar informações de frames separados de forma conjunta. O mais ideal é de fato que haja alguma forma de considerar as informações temporalmente, garantindo que as decisões do programa sejam baseadas em sinais frequentes e consistentes, e não pontuais.
 
-Em resumo, a cada frame de um vídeo, os filtros temporais registram determinadas informações sobre as detecções e calculam métricas relativas a essas informações. Cada filtro recebe seus próprios parâmetros que ditam quanta informação é necessária e quais são os limites das métricas calculadas para confirmar a presença de um possível incêndio.
-
-Atualmente, os filtros temporais se dividem em dois principais tipos. O filtro de presença e o filtro por regressão linear. O filtro de presença faz uma única pergunta: "Nos últimos X frames, o objeto foi detectado em ao menos Y% deles?". Já o filtro por regressão linear, faz uma pergunta um pouco mais complexa: "Nos últimos X frames, a informação sobre essa detecção aumentou em ao menos Y?".
+Neste projeto, uma das principais formas de fazer isso é utilizando os filtros temporais que se dividem em dois tipos. O primeiro é filtro temporal de presença que tem um objetivo muito simples: validar se nos últimos X frames o objeto alvo teve uma taxa de detecção mínima. O segundo tipo é o filtro temporal de regressão linear que valida o crescimento de um valor numérico ao longo de um período definido.
 
 ### Estratégias de Detecção
 
-O programa de monitoramento conta com diferentes estratégias de detecção de incêndio completamente independentes. Um incêndio pode ser detectado tanto ao constatar de forma visualmente direta a presença de fogo descontrolado como ao identificar uma nuvem de fumaça compatível com incêndio. Devido à complexidade e à diferença enorme entre essas estratégias, foi implementada uma arquitetura que permite que elas existam e operem de forma completamente desacoplada.
+O programa de monitoramento conta com diferentes estratégias de detecção de incêndio completamente independentes. Um incêndio pode ser detectado tanto ao constatar de forma visualmente direta a presença de fogo descontrolado como ao identificar uma nuvem de fumaça que tenha comportamento compatível com fumaça de incêndio. Devido à complexidade e à enorme diferença entre essas estratégias, foi implementada uma arquitetura que permite que elas existam e operem de forma completamente desacoplada.
 
 #### Detecção Direta por Chamas
 
-A primeira, mais simples e mais rápida estratégia de detecção de incêndio é a detecção direta por chamas. A cada frame, é verificado que há um objeto identificado como fogo. Se ele supera uma área de cobertura mínima na imagem e se a rede neural tem certeza o suficiente, então o estado da detecção é registrado em um filtro temporal de presença. Assim que o filtro temporal estiver cheio, o programa começa a validar os resultados do cálculo de percentual de presença do filtro temporal. Se durante o período daquele filtro houver uma presença maior ou igual à configurada para ele, então o programa considera o incêndio como detectado.
+Nesta estratégia, a cada frame é verificado se há um objeto identificado como fogo. Mas, não basta que o objeto tenha sido detectado, é ideal exigirmos que a rede neural tenha uma confiança mínima de que o objeto indicado é de fato o objeto alvo e está localizado corretamente. Por isso, a primeira de todas as verificações procura filtrar as detecções, descartando aquelas que não satisfazem um valor mínimo de confiança.
 
-Não é utilizado apenas um filtro temporal, e sim três. Os filtros temporais são dispostos em degraus. Permitindo que um incêndio mais facilmente detectável seja detectado mais rápido e ao mesmo tempo permitindo que um incêndio mais dificilmente detectável ainda seja detectado, mas em um pouco mais de tempo.
+É natural que na visão computacional, as redes neurais algumas vezes detectem um determinado objeto onde ele não existe. Especialmente em caixas de detecção pequenas onde há pouca informação visual. Por isso, uma das primeiras etapas dessa estratégia de detecção é a validação da área de cobertura do objeto detectado, que é simplesmente um percentual que indica quanto do frame ele ocupa. Caso a área de cobertura seja menor do que um limite mínimo definido, então a detecção é descartada.
+
+Em seguida, os filtros temporais registram se naquele frame houve alguma instância do objeto procurado que foi capaz de satisfazer todos os critérios anteriores. Conforme os filtros temporais vão ficando cheios, o programa começa a considerar seus resultados. Caso algum filtro temporal esteja cheio e indique que a taxa de presença foi maior que o mínimo configurado para aquele filtro específico, então o programa considera o incêndio como detectado.
+
+Não é utilizado apenas um filtro temporal, e sim três. Os filtros temporais são dispostos em degraus, permitindo que incêndios mais agressivos sejam detectados mais rápido e que incêndios mais sutis também sejam detectados, apesar de demorar um pouco mais. 
 
 | Tempo (s) | Presença Mínima |
 | :-------- | :-------------- |
@@ -151,7 +153,7 @@ Não é utilizado apenas um filtro temporal, e sim três. Os filtros temporais s
 | 16        | 25.0%           |
 | 64        | 12.5%           |
 
-Da forma que os degraus estão configurados, um incêndio pode ser detectado em 4 segundos caso esteja muito presente nas detecções com confiança acima do mínimo definido. Ou então em até 64 segundos caso seja um incêndio mais difícil de detectar. Estes parâmetros exigem ajustes com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
+Da forma que os degraus estão configurados, um incêndio pode ser detectado em 4 segundos caso satisfaça os critérios com muita frequência. Ou então em até 64 segundos conforme seja mais difícil de detectar. Estes parâmetros exigem adaptações com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
 
 #### Detecção Indireta por Fumaça
 
@@ -175,7 +177,7 @@ Os filtros temporais referentes ao crescimento do centróide nesse momento estã
 
 O modo de cálculo dos filtros temporais define a forma como a métrica alvo é calculada. Para cálculo absoluto, o crescimento é calculado em um número contínuo. Já para o cálculo relativo, o crescimento é calculado com base em um valor inicial.
 
-De tal maneira, o programa de monitoramento considera um foco de fumaça como originado por um incêndio em três casos: se em 16 segundos o centróide aumentar em 12.5%, se em 64 segundos o centróide aumentar em 6.25% ou se em 256 segundos o centróide aumentar em 3.125%. Estes parâmetros exigem ajustes com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
+De tal maneira, o programa de monitoramento considera um foco de fumaça como originado por um incêndio em três casos: se em 16 segundos o centróide aumentar em 12.5%, se em 64 segundos o centróide aumentar em 6.25% ou se em 256 segundos o centróide aumentar em 3.125%. Estes parâmetros exigem adaptações com base em experimentos reais e devem ser ajustados conforme o ambiente em que o dispositivo seja utilizado.
 
 ###### Demonstração Visual do Cálculo de Centróide da Fumaça
 

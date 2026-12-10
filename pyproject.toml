@@ -1,5 +1,5 @@
 [project]
-name = "detection"
+name = "sentinel"
 version = "0.1.0"
 description = "Detecção de Objetos com YOLO e ROCm"
 readme = "README.md"
@@ -8,27 +8,31 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "onnxruntime>=1.31.1",
+    "opencv-python>=5.0.0.93",
+    "dotenv>=0.9.9",
+    "pydantic-settings>=2.16.3",
+    "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
     "torch",
     "torchvision",
     "amd-torch-device-gfx1102",
     "amd-torchvision-device-gfx1102",
     "ultralytics>=8.4.190",
-    "pyserial>=3.5",
-    "onnxruntime>=1.31.1",
-    "opencv-python>=5.0.0.93",
-    "dotenv>=0.9.9",
-    "pydantic-settings>=2.16.3",
-    "supervision>=0.32.1",
-    "trackers>=2.7.0",
-    "psrecord>=1.4",
 ]
 
 [project.scripts]
-detection = "detection:main"
+sentinel = "sentinel.main:init"
 
 [build-system]
 requires = ["uv_build>=0.12.7,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["sentinel", "training"]
 
 [tool.uv]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
