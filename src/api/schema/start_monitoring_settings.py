@@ -1,53 +1,17 @@
+from api.config import settings
 from pathlib import Path
-from typing import Literal
+from typing import ClassVar, Literal
 
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator, BaseModel
 
 
-class Config(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    @property
-    def CLASS_NAMES(self) -> dict[int, str]:
-        return {0: "Fogo", 1: "Fumaça", 2: "Nuvens", 3: "Sol"}
-
-    @property
-    def FIRE_CLASS_INDEX(self) -> int:
-        return 0
-
-    @property
-    def SMOKE_CLASS_INDEX(self) -> int:
-        return 1
-
-    RELATIVE_WEIGHTS_PATH: str = Field(
-        description="Caminho relativo ao diretório raíz até o arquivo de pesos do modelo em formato ONNX.",
-    )
-
-    @property
-    def ROOT_DIR(self) -> Path:
-        return Path(__file__).resolve().parents[2]
-
-    @property
-    def ONNX_MODEL_PATH(self) -> Path:
-        return self.ROOT_DIR / self.RELATIVE_WEIGHTS_PATH
-
-    RELATIVE_INFER_INPUT_DIR: str = Field(
-        description="Caminho relativo ao diretório raíz até o diretório de entrada contendo arquivos de vídeo (mp4, avi, mov, mkv).",
-    )
-
-    RELATIVE_INFER_OUTPUT_DIR: str = Field(
-        description="Caminho relativo ao diretório raíz em que os resultados das inferências de vídeo serão salvas.",
-    )
-
-    @property
-    def INFER_INPUT_DIR(self) -> Path:
-        return self.ROOT_DIR / self.RELATIVE_INFER_INPUT_DIR
-
-    @property
-    def INFER_OUTPUT_DIR(self) -> Path:
-        return self.ROOT_DIR / self.RELATIVE_INFER_OUTPUT_DIR
-
+class StartMonitoringParamsSchema(BaseModel):
+    CLASS_NAMES: ClassVar = settings.CLASS_NAMES
+    FIRE_CLASS_INDEX: ClassVar = settings.FIRE_CLASS_INDEX
+    SMOKE_CLASS_INDEX: ClassVar = settings.SMOKE_CLASS_INDEX
+    RELATIVE_WEIGHTS_PATH: ClassVar = settings.RELATIVE_WEIGHTS_PATH
+    ROOT_DIR: ClassVar = settings.ROOT_DIR
+    ONNX_MODEL_PATH: ClassVar = settings.ONNX_MODEL_PATH
 
     PREPROCESSING_FRAME_SIZE: int = Field(
         description="Tamanho para o redimensionamento dos frames antes do processamento pelo modelo.",
@@ -73,39 +37,18 @@ class Config(BaseSettings):
         le=120,
     )
 
-    SHOW: bool = Field(
-        description="Define se o vídeo processado das câmeras deverá ser exibido em tela ou não.",
-    )
+    SHOW: ClassVar = settings.SHOW
 
     VIDEO_STREAM_URL: str = Field(
         description="URL em que o vídeo em tempo real é disponibilizado para consumo (HTTP, HTTPS, RTSP).",
         pattern=r"^(http|https|rtsp)://.+$",
     )
 
-    SIREN_BASE_URL: str = Field(
-        description="URL base do servidor web para comunicação com o microcontrolador do módulo da sirene.",
-        pattern=r"^https?://.+$",
-    )
-    SIREN_ACTIVATE_PATH: str = Field(
-        description="Endpoint de ativação da sirene.",
-        min_length=1,
-        pattern=r"^[a-zA-Z0-9_\-/]+$",
-    )
-    SIREN_DEACTIVATE_PATH: str = Field(
-        description="Endpoint de desativação da sirene.",
-        min_length=1,
-        pattern=r"^[a-zA-Z0-9_\-/]+$",
-    )
-
-    @property
-    def SIREN_ACTIVATE_URL(self) -> str:
-        return (
-            f"{self.SIREN_BASE_URL.rstrip('/')}/{self.SIREN_ACTIVATE_PATH.lstrip('/')}"
-        )
-
-    @property
-    def SIREN_DEACTIVATE_URL(self) -> str:
-        return f"{self.SIREN_BASE_URL.rstrip('/')}/{self.SIREN_DEACTIVATE_PATH.lstrip('/')}"
+    SIREN_BASE_URL: ClassVar = settings.SIREN_BASE_URL
+    SIREN_ACTIVATE_PATH: ClassVar = settings.SIREN_ACTIVATE_PATH
+    SIREN_DEACTIVATE_PATH: ClassVar = settings.SIREN_DEACTIVATE_PATH
+    SIREN_ACTIVATE_URL: ClassVar = settings.SIREN_ACTIVATE_URL
+    SIREN_DEACTIVATE_URL: ClassVar = settings.SIREN_DEACTIVATE_URL
 
     FIRE_MINIMUM_CONFIDENCE: float = Field(
         description="Confiança mínima para considerar detecções de fogo válidas.",
@@ -353,44 +296,20 @@ class Config(BaseSettings):
             self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3
         )
 
-    RETRY_COUNT: int = Field(
-        description="Número máximo de tentativas de reiniciar a execução do programa de monitoramento caso algum erro ocorra.",
-        ge=-1,
-    )
-
-    RETRY_INTERVAL_SECONDS: float = Field(
-        description="Intervalo em segundos entre as tentativas de reinício da execução do programa de monitoramento",
-        ge=0,
-    )
-
-    RELATIVE_STORAGE_DIR: str = Field(
-        description="Caminho relativo ao diretório raíz até o diretório base para armazenamento de artefatos de execução.",
-    )
-
-    @property
-    def STORAGE_DIR(self) -> Path:
-        return self.ROOT_DIR / self.RELATIVE_STORAGE_DIR
-
-    LOGS_SAVE_DIR_NAME: str = Field(
-        description="Nome do diretório de armazenamento de arquivos de texto de logs de execução dentro do diretório de artefatos.",
-    )
-
-    @property
-    def LOGS_DIR(self) -> Path:
-        return self.STORAGE_DIR / self.LOGS_SAVE_DIR_NAME
+    RETRY_COUNT: ClassVar = settings.RETRY_COUNT
+    RETRY_INTERVAL_SECONDS: ClassVar = settings.RETRY_INTERVAL_SECONDS
+    RELATIVE_STORAGE_DIR: ClassVar = settings.RELATIVE_STORAGE_DIR
+    STORAGE_DIR: ClassVar = settings.STORAGE_DIR
+    LOGS_SAVE_DIR_NAME: ClassVar = settings.LOGS_SAVE_DIR_NAME
+    LOGS_DIR: ClassVar = settings.LOGS_DIR
 
     LOGS_MAX_AGE_DAYS: int = Field(
         description="Número máximo de dias pelos quais os logs textuais são mantidos em memória.",
         gt=0,
     )
 
-    INCIDENTS_SAVE_DIR_NAME: str = Field(
-        description="Nome do diretório de armazenamento de arquivos de vídeo de incendentes.",
-    )
-
-    @property
-    def INCIDENTS_DIR(self) -> Path:
-        return self.STORAGE_DIR / self.INCIDENTS_SAVE_DIR_NAME
+    INCIDENTS_SAVE_DIR_NAME: ClassVar = settings.INCIDENTS_SAVE_DIR_NAME
+    INCIDENTS_DIR: ClassVar = settings.INCIDENTS_DIR
 
     INCIDENTS_MAX_AGE_DAYS: int | None = Field(
         default=None,
@@ -429,9 +348,3 @@ class Config(BaseSettings):
         #     return value
 
         # return None
-
-config = Config()
-
-for attr in dir(config):
-    if not attr.startswith("_"):
-        globals()[attr] = getattr(config, attr)

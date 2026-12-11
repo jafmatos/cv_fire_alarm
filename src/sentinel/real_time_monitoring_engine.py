@@ -1,16 +1,16 @@
+import traceback
+from sentinel.logger import Logger
 import time
 from collections.abc import Callable
 from typing import Any
 
 import cv2
 
-from sentinel.annotators.base_annotator import BaseAnnotator
 from sentinel.camera_video_capture import CameraVideoCapture
 from sentinel.detection_evaluators.base_detection_evaluator import (
     BaseDetectionEvaluator,
 )
 from sentinel.frame_processor import Detection, FrameProcessor
-from sentinel.logger import logger
 
 
 class RealTimeMonitoringEngine:
@@ -22,7 +22,8 @@ class RealTimeMonitoringEngine:
     detection_evaluators: list[BaseDetectionEvaluator]
     on_detected: Callable[[list[Detection]], None]
     on_not_detected: Callable[[], None]
-    on_exception: Callable[[Exception], None]
+    on_exception: Callable[[Exception], None] | None
+    logger: Logger | None
 
     def __init__(
         self,
@@ -30,7 +31,8 @@ class RealTimeMonitoringEngine:
         max_processed_fps: int,
         frame_processor: FrameProcessor,
         detection_evaluators: list[BaseDetectionEvaluator],
-        on_exception: Callable[[Exception], None],
+        on_exception: Callable[[Exception], None] | None = None,
+        logger: Logger | None = None,
     ):
         self.video_source = video_source
         self.max_processed_fps = max_processed_fps
@@ -38,6 +40,7 @@ class RealTimeMonitoringEngine:
         self.frame_processor = frame_processor
         self.detection_evaluators = detection_evaluators
         self.on_exception = on_exception
+        self.logger = logger
 
     def monitor(
         self,
@@ -51,14 +54,14 @@ class RealTimeMonitoringEngine:
                 self.video_capture = CameraVideoCapture(video_source=self.video_source)
 
                 if retries > retry_count >= 0:
-                    logger.warn(
+                    if self.logger is not None: self.logger.warn(
                         "Número máximo de tentativas atingido. Interrompendo o monitoramento."
                     )
 
                     break
 
-                elif retries > 0:
-                    logger.info(f"Tentativa n° {retries}")
+                elif retries > 0 and self.logger is not None:
+                    self.logger.info(f"Tentativa n° {retries}")
 
                 while self.video_capture.is_connected:
                     process_time_start = time.perf_counter()
@@ -86,7 +89,8 @@ class RealTimeMonitoringEngine:
                         time.sleep(exceeding_time_seconds)
 
             except Exception as exception:
-                self.on_exception(exception)
+                if self.on_exception is not None: self.on_exception(exception)
+                if self.logger is not None: self.logger.error(traceback.format_exc())
 
             finally:
                 self.video_capture and self.video_capture.release()
@@ -94,7 +98,7 @@ class RealTimeMonitoringEngine:
                 cv2.destroyAllWindows()
 
                 if retries < retry_count or retry_count < 0:
-                    logger.info(f"Tentando novamente em {retry_interval_seconds}s...")
+                    if self.logger is not None: self.logger.info(f"Tentando novamente em {retry_interval_seconds}s...")
 
                     time.sleep(retry_interval_seconds)
 

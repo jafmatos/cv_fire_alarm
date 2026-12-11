@@ -1,5 +1,4 @@
 import traceback
-from sentinel.config import config
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -70,5 +69,3 @@ class Logger:
     def error(self, message: str):
         self._generic_log(tag="ERROR", message=message)
 
-
-logger = Logger(log_dir=config.LOGS_DIR, max_days_age=config.LOGS_MAX_AGE_DAYS)

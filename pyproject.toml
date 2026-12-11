@@ -10,9 +10,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "onnxruntime>=1.31.1",
     "opencv-python>=5.0.0.93",
-    "dotenv>=0.9.9",
     "pydantic-settings>=2.16.3",
     "requests>=2.34.2",
+    "fastapi>=0.167.0",
+    "pydantic>=2.14.4",
+    "uvicorn>=0.56.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]
@@ -32,7 +35,7 @@ requires = ["uv_build>=0.12.7,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["sentinel", "training"]
+module-name = ["sentinel", "training", "api"]
 
 [tool.uv]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]

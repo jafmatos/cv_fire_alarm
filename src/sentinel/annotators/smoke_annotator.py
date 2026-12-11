@@ -3,16 +3,20 @@ import numpy as np
 from cv2.typing import MatLike
 
 from sentinel.annotators.base_annotator import BaseAnnotator
-from sentinel.config import config
 from sentinel.frame_processor import Detection
 
 
 class SmokeAnnotator(BaseAnnotator):
+    target_class_index: int
+
+    def __init__(self, target_class_index: int):
+        self.target_class_index = target_class_index
+
     def annotate(self, frame: MatLike, detections: list[Detection]) -> MatLike:
         frame = frame.copy()
 
         for detection in detections:
-            if detection.class_index != config.SMOKE_CLASS_INDEX:
+            if detection.class_index != self.target_class_index:
                 continue
             
             x, y, w, h = detection.box

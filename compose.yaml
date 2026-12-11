@@ -2,28 +2,19 @@ version: "3.9"
 
 services:
   monitor:
-    container_name: sentinel
-    build: .
+    container_name: api
+    build: 
+      context: .
+      network: host
     restart: unless-stopped
-    volumes:
-      - sentinel_storage:/app/storage
-    networks: 
-      - sentinel-network
-    env_file:
-      - .env
-    environment:
-      - RELATIVE_WEIGHTS_PATH=weights.onnx
-      - SHOW=0
-    deploy:
-      resources:
-        limits:
-          memory: 1G
-          cpus: "4"
+    ports:
+      - 8000:8000
+    env_file: .env
+    # volumes:
+    #   - sentinel_storage:/app/storage
+    # networks: 
+    #   - app-network
 
-volumes: 
-  sentinel_storage:
-    external: true
-
-networks:
-  sentinel-network:
-    driver: bridge
+# networks:
+#   app-network:
+#     driver: bridge

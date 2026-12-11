@@ -7,9 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY src ./src
-COPY .env ./
 
 COPY pyproject.toml uv.lock README.md weights.onnx ./
 RUN uv sync --frozen --no-dev
 
-CMD ["uv", "run", "--no-sync", "src/sentinel/main.py"]
+EXPOSE 8000
+
+CMD ["uv", "run", "--no-sync", "--", "uvicorn", "src.api.main:app", "--host", "0.0.0.0"]
