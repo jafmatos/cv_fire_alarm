@@ -1,11 +1,11 @@
-from api.config import settings
-from pathlib import Path
 from typing import ClassVar, Literal
 
-from pydantic import Field, field_validator, BaseModel
+from pydantic import BaseModel, Field
+
+from api.config import settings
 
 
-class StartMonitoringParamsSchema(BaseModel):
+class MonitoringSessionParamsSchema(BaseModel):
     CLASS_NAMES: ClassVar = settings.CLASS_NAMES
     FIRE_CLASS_INDEX: ClassVar = settings.FIRE_CLASS_INDEX
     SMOKE_CLASS_INDEX: ClassVar = settings.SMOKE_CLASS_INDEX
@@ -344,15 +344,3 @@ class StartMonitoringParamsSchema(BaseModel):
         description="Tempo em segundos antes do momento de detecção que devem ser incluídos nos vídeos de incidentes.",
         ge=0,
     )
-
-    @field_validator("*", mode="before")
-    @classmethod
-    def _empty_to_none(cls, value):
-        return value
-        # if not isinstance(value, str):
-        #     return value
-
-        # if value.strip():
-        #     return value
-
-        # return None

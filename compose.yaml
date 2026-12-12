@@ -1,8 +1,8 @@
 version: "3.9"
 
 services:
-  monitor:
-    container_name: api
+  sentinel:
+    container_name: sentinel
     build: 
       context: .
       network: host
@@ -10,11 +10,15 @@ services:
     ports:
       - 8000:8000
     env_file: .env
-    # volumes:
-    #   - sentinel_storage:/app/storage
-    # networks: 
-    #   - app-network
+    volumes:
+      - sentinel_database:/app/sqlite
+    networks: 
+      - app-network
 
-# networks:
-#   app-network:
-#     driver: bridge
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  sentinel_database:
+    external: true

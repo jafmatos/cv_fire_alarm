@@ -97,6 +97,7 @@ class RealTimeMonitoringEngine:
 
                     if not is_running_event.is_set():
                         is_running_event.set()
+                        is_retrying_event.clear()
 
                     if exceeding_time_seconds > 0:
                         time.sleep(exceeding_time_seconds)

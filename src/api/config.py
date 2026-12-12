@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,6 +10,7 @@ class Settings(BaseSettings):
     API_VERSION: str = Field(default="0.0.1", max_length=32, title="Versão da API")
     API_DOCS_PATH: str = Field(default="/docs", max_length=32, title="Caminho para documentação")
     DEBUG: bool = Field(default=True)
+    DATABASE_URL: str = Field(..., description="URL de conexão com o banco de dados")
     
     @property
     def CLASS_NAMES(self) -> dict[int, str]:
