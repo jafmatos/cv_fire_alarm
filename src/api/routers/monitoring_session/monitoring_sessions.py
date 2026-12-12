@@ -2,6 +2,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
+from api.routers.monitoring_session.monitoring_sessions_incidents import (
+    monitoring_sessions_incidents_router,
+)
+from api.routers.monitoring_session.monitoring_sessions_logs import (
+    monitoring_sessions_logs_router,
+)
+from api.routers.monitoring_session.monitoring_sessions_runtime import (
+    monitoring_session_runtime_router,
+)
 from api.schema.create_monitoring_session import CreateMonitoringSessionSchema
 from api.services.monitoring_session_service import (
     MonitoringSessionService,

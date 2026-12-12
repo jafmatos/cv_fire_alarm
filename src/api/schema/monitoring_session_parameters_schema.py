@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from api.config import settings
 
 
-class MonitoringSessionParamsSchema(BaseModel):
+class MonitoringSessionParametersSchema(BaseModel):
     CLASS_NAMES: ClassVar = settings.CLASS_NAMES
     FIRE_CLASS_INDEX: ClassVar = settings.FIRE_CLASS_INDEX
     SMOKE_CLASS_INDEX: ClassVar = settings.SMOKE_CLASS_INDEX
@@ -150,7 +150,7 @@ class MonitoringSessionParamsSchema(BaseModel):
     )
 
     SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o primeiro nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o primeiro nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1: int = Field(
@@ -160,7 +160,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_1(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_1: float = Field(
         description="Percentual da altura do frame que o centróide vertical precisará aumentar para considerar o suposto incêndio como detectado no primeiro nível de detecção por regressão linear de centróide vertical.",
@@ -171,11 +174,12 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_1(self) -> float:
         return self.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_1 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1
         )
 
     SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o segundo nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o segundo nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2: int = Field(
@@ -185,7 +189,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_2(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_2: float = Field(
         description="Percentual da altura do frame que o centróide vertical precisará aumentar para considerar o suposto incêndio como detectado no segundo nível de detecção por regressão linear de centróide vertical.",
@@ -196,11 +203,12 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_2(self) -> float:
         return self.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_2 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2
         )
 
     SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o terceiro nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o terceiro nível de filtro temporal por regressão linear de centróide vertical da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3: int = Field(
@@ -210,7 +218,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_MAX_LENGTH_LEVEL_3(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_3: float = Field(
         description="Percentual da altura do frame que o centróide vertical precisará aumentar para considerar o suposto incêndio como detectado no terceiro nível de detecção por regressão linear de centróide vertical.",
@@ -221,11 +232,12 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_CENTROID_GROWTH_PER_FRAME_LEVEL_3(self) -> float:
         return self.SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_3 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3
         )
 
     SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_1: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o primeiro nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o primeiro nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1: int = Field(
@@ -235,7 +247,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_1(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_1: float = Field(
         description="Percentual de aumento que a área de cobertura precisará ter para considerar o suposto incêndio como detectado no primeiro nível de detecção por regressão linear de área de cobertura.",
@@ -245,11 +260,12 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_1(self) -> float:
         return self.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_1 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1
         )
 
     SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o segundo nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o segundo nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2: int = Field(
@@ -259,7 +275,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_2(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_2: float = Field(
         description="Percentual de aumento que a área de cobertura precisará ter para considerar o suposto incêndio como detectado no segundo nível de detecção por regressão linear de área de cobertura.",
@@ -269,11 +288,12 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_2(self) -> float:
         return self.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_2 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2
         )
 
     SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3: Literal["absolute", "relative"] = Field(
-        description="Modo de cálculo para o terceiro nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor \"absolute\" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto \"relative\" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.",
+        description='Modo de cálculo para o terceiro nível de filtro temporal por regressão linear de área de cobertura da fumaça. O valor "absolute" determina que o cálculo é baseado no crescimento bruto da métrica, enquanto "relative" determina que o cálculo é baseado no crescimento percentual da métrica a partir do valor inicial da sequência.',
     )
 
     SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3: int = Field(
@@ -283,7 +303,10 @@ class MonitoringSessionParamsSchema(BaseModel):
 
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_MAX_LENGTH_LEVEL_3(self) -> int:
-        return self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3 * self.MAX_PROCESSED_FPS
+        return (
+            self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3
+            * self.MAX_PROCESSED_FPS
+        )
 
     SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_3: float = Field(
         description="Percentual de aumento que a área de cobertura precisará ter para considerar o suposto incêndio como detectado no terceiro nível de detecção por regressão linear de área de cobertura.",
@@ -293,7 +316,8 @@ class MonitoringSessionParamsSchema(BaseModel):
     @property
     def SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_PER_FRAME_LEVEL_3(self) -> float:
         return self.SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_3 / (
-            self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3
+            self.MAX_PROCESSED_FPS
+            * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3
         )
 
     RETRY_COUNT: int = Field(
@@ -310,14 +334,20 @@ class MonitoringSessionParamsSchema(BaseModel):
     STORAGE_DIR: ClassVar = settings.STORAGE_DIR
     LOGS_SAVE_DIR_NAME: ClassVar = settings.LOGS_SAVE_DIR_NAME
     LOGS_DIR: ClassVar = settings.LOGS_DIR
+    LOGS_FILE_EXTENSION: ClassVar = settings.LOGS_FILE_EXTENSION
+
 
     LOGS_MAX_AGE_DAYS: int = Field(
         description="Número máximo de dias pelos quais os logs textuais são mantidos em memória.",
         gt=0,
     )
 
+
     INCIDENTS_SAVE_DIR_NAME: ClassVar = settings.INCIDENTS_SAVE_DIR_NAME
     INCIDENTS_DIR: ClassVar = settings.INCIDENTS_DIR
+    INCIDENTS_FILE_EXTENSION: ClassVar = settings.INCIDENTS_FILE_EXTENSION
+    INCIDENTS_VIDEO_CODEC: ClassVar = settings.INCIDENTS_VIDEO_CODEC
+
 
     INCIDENTS_MAX_AGE_DAYS: int | None = Field(
         default=None,

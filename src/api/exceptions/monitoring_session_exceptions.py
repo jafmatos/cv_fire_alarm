@@ -23,3 +23,19 @@ class MonitoringSessionIsNotActiveException(HTTPException):
             status_code=status.HTTP_409_CONFLICT,
             detail="A sessão não está ativa"
         )
+
+
+class MonitoringSessionLogFileNotFoundException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Arquivo de logs não encontrado"
+        )
+
+
+class MonitoringSessionIncidentFileNotFoundException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Arquivo de vídeo de incidente não encontrado"
+        )

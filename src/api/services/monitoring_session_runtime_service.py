@@ -14,9 +14,11 @@ from api.repositories.monitoring_session_repository import (
     MonitoringSessionRepository,
     get_monitoring_session_repository,
 )
-from api.schema.monitoring_session_params_schema import MonitoringSessionParamsSchema
+from api.schema.monitoring_session_parameters_schema import (
+    MonitoringSessionParametersSchema,
+)
 from api.services.monitoring_session_service import MonitoringSessionService
-from sentinel.monitoring import RuntimeMonitoringSession
+from sentinel.runtime_monitoring_session import RuntimeMonitoringSession
 
 
 class MonitoringSessionRuntimeService:
@@ -43,7 +45,10 @@ class MonitoringSessionRuntimeService:
             raise MonitoringSessionNotFoundException()
 
         runtime_monitoring_session = RuntimeMonitoringSession(
-            id=monitoring_session.id, parameters=MonitoringSessionParamsSchema(**monitoring_session.parameters)
+            id=monitoring_session.id,
+            parameters=MonitoringSessionParametersSchema(
+                **monitoring_session.parameters
+            ),
         )
         runtime_monitoring_session.start()
 
@@ -52,7 +57,9 @@ class MonitoringSessionRuntimeService:
         return {"session": runtime_monitoring_session.to_dict()}
 
     def stop(self, session_id: str):
-        runtime_monitoring_session = self.monitoring_session_state_manager.get(session_id)
+        runtime_monitoring_session = self.monitoring_session_state_manager.get(
+            session_id
+        )
 
         if not runtime_monitoring_session:
             raise MonitoringSessionIsNotActiveException()
@@ -67,12 +74,17 @@ class MonitoringSessionRuntimeService:
         if not monitoring_session:
             raise MonitoringSessionNotFoundException()
 
-        runtime_monitoring_session = self.monitoring_session_state_manager.get(session_id)
+        runtime_monitoring_session = self.monitoring_session_state_manager.get(
+            session_id
+        )
 
         if not runtime_monitoring_session:
             raise MonitoringSessionIsNotActiveException()
 
-        self.monitoring_session_state_manager.update(session_id=session_id, params=MonitoringSessionParamsSchema(**monitoring_session.parameters))
+        self.monitoring_session_state_manager.update(
+            session_id=session_id,
+            params=MonitoringSessionParametersSchema(**monitoring_session.parameters),
+        )
         runtime_monitoring_session.restart()
 
         return {"session": runtime_monitoring_session.to_dict()}

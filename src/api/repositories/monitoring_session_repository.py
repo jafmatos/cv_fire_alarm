@@ -18,7 +18,7 @@ class MonitoringSessionRepository:
     def get_all(self) -> list[MonitoringSessionModel]:
         return self.db.query(MonitoringSessionModel).all()
 
-    def get_by_id(self, id: str) -> MonitoringSessionModel:
+    def get_by_id(self, id: str) -> MonitoringSessionModel | None:
         return (
             self.db.query(MonitoringSessionModel)
             .filter(MonitoringSessionModel.id == id)

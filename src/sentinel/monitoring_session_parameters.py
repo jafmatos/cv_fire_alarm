@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Literal
 
 
-class MonitoringInitParams:
+class MonitoringSessionParameters:
     CLASS_NAMES: dict[int, str]
     FIRE_CLASS_INDEX: int
     SMOKE_CLASS_INDEX: int
@@ -75,9 +75,12 @@ class MonitoringInitParams:
     STORAGE_DIR: Path
     LOGS_SAVE_DIR_NAME: str
     LOGS_DIR: Path
+    LOGS_FILE_EXTENSION: str
     LOGS_MAX_AGE_DAYS: int
     INCIDENTS_SAVE_DIR_NAME: str
     INCIDENTS_DIR: Path
+    INCIDENTS_FILE_EXTENSION: str
+    INCIDENTS_VIDEO_CODEC: str
     INCIDENTS_MAX_AGE_DAYS: int | None
     INCIDENTS_MAX_OCCURRENCES: int
     INCIDENTS_FRAME_WIDTH: int

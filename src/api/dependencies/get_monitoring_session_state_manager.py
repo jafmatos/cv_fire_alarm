@@ -1,7 +1,7 @@
 from fastapi import Request
 
-from sentinel.monitoring import RuntimeMonitoringSession
-from sentinel.monitoring_init_params import MonitoringInitParams
+from sentinel.monitoring_session_parameters import MonitoringSessionParameters
+from sentinel.runtime_monitoring_session import RuntimeMonitoringSession
 
 
 class MonitoringSessionStateManager:
@@ -19,7 +19,7 @@ class MonitoringSessionStateManager:
     def add(self, session: RuntimeMonitoringSession):
         self.recipient[session.id] = session
 
-    def update(self, session_id: str, params: MonitoringInitParams):
+    def update(self, session_id: str, params: MonitoringSessionParameters):
         self.recipient[session_id].parameters = params
 
     def remove(self, session_id: str):

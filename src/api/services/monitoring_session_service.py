@@ -1,11 +1,14 @@
-from sentinel.monitoring import MONITORING_SESSION_STATUS
-from api.dependencies.get_monitoring_session_state_manager import MonitoringSessionStateManager, get_monitoring_session_state_manager
 from typing import Annotated
 
 from fastapi import Depends
 
+from api.dependencies.get_monitoring_session_state_manager import (
+    MonitoringSessionStateManager,
+    get_monitoring_session_state_manager,
+)
 from api.exceptions.monitoring_session_exceptions import (
-    MonitoringSessionNotFoundException, MonitoringSessionIsActiveException,
+    MonitoringSessionIsActiveException,
+    MonitoringSessionNotFoundException,
 )
 from api.repositories.monitoring_session_repository import (
     MonitoringSessionRepository,
@@ -15,6 +18,7 @@ from api.schema.create_monitoring_session import (
     CreateMonitoringSessionSchema,
 )
 from api.schema.update_monitoring_session import UpdateMonitoringSessionSchema
+from sentinel.runtime_monitoring_session import MONITORING_SESSION_STATUS
 
 
 class MonitoringSessionService:

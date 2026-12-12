@@ -12,6 +12,7 @@ services:
     env_file: .env
     volumes:
       - sentinel_database:/app/sqlite
+      - sentinel_storage:/app/storage
     networks: 
       - app-network
 
@@ -21,4 +22,6 @@ networks:
 
 volumes:
   sentinel_database:
+    external: true
+  sentinel_storage:
     external: true

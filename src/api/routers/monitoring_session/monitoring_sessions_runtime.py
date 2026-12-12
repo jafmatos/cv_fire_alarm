@@ -8,7 +8,7 @@ from api.services.monitoring_session_runtime_service import (
 )
 
 monitoring_session_runtime_router = APIRouter(
-    prefix="/monitoring/sessions/runtime", tags=["Execução das Sessões de Monitoramento"]
+    prefix="/runtime", tags=["Execução das Sessões de Monitoramento"]
 )
 
 

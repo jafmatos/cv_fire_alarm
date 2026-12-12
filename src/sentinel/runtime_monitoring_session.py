@@ -16,7 +16,7 @@ from sentinel.detection_evaluators.spreading_smoke_detection_evaluator import (
 )
 from sentinel.frame_processor import FrameProcessor
 from sentinel.logger import Logger
-from sentinel.monitoring_init_params import MonitoringInitParams
+from sentinel.monitoring_session_parameters import MonitoringSessionParameters
 from sentinel.real_time_monitoring_engine import RealTimeMonitoringEngine
 from sentinel.recording.incident_recorder import IncidentRecorder, PreRecorder
 from sentinel.temporal_filters.linear_regression_temporal_filter import (
@@ -50,13 +50,13 @@ MONITORING_SESSION_STATUS = MonitoringStatusTuple(
 class RuntimeMonitoringSession:
     id: str
     model: InferenceSession
-    parameters: MonitoringInitParams
+    parameters: MonitoringSessionParameters
     thread: threading.Thread | None = None
     _is_retrying_event: threading.Event | None = None
     _is_running_event: threading.Event | None = None
     _is_stopped_event: threading.Event | None = None
 
-    def __init__(self, id: str, parameters: MonitoringInitParams):
+    def __init__(self, id: str, parameters: MonitoringSessionParameters):
         self.id = id
         self.parameters = parameters
 
@@ -71,9 +71,14 @@ class RuntimeMonitoringSession:
         return self.model
 
     def _monitor(self):
+        extended_logs_dir = Path(self.parameters.LOGS_DIR) / self.id
+        extended_incidents_dir = Path(self.parameters.INCIDENTS_DIR) / self.id
+
         model = self._load_model(self.parameters.ONNX_MODEL_PATH)
+
         logger = Logger(
-            log_dir=self.parameters.LOGS_DIR,
+            log_dir=extended_logs_dir,
+            file_extension=self.parameters.LOGS_FILE_EXTENSION,
             max_days_age=self.parameters.LOGS_MAX_AGE_DAYS,
         )
 
@@ -102,12 +107,14 @@ class RuntimeMonitoringSession:
         )
 
         direct_fire_incident_recorder = IncidentRecorder(
-            save_dir=self.parameters.INCIDENTS_DIR,
+            save_dir=extended_incidents_dir,
             max_days_age=self.parameters.INCIDENTS_MAX_AGE_DAYS,
             max_occurrences=self.parameters.INCIDENTS_MAX_OCCURRENCES,
             frames_per_second=self.parameters.MAX_PROCESSED_FPS,
             frame_width=self.parameters.INCIDENTS_FRAME_WIDTH,
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
+            file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
+            video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
             pre_recorder=fire_pre_recorder,
             annotator=fire_annotator,
         )
@@ -152,12 +159,14 @@ class RuntimeMonitoringSession:
         )
 
         spreading_smoke_incident_recorder = IncidentRecorder(
-            save_dir=self.parameters.INCIDENTS_DIR,
+            save_dir=extended_incidents_dir,
             max_days_age=self.parameters.INCIDENTS_MAX_AGE_DAYS,
             max_occurrences=self.parameters.INCIDENTS_MAX_OCCURRENCES,
             frames_per_second=self.parameters.MAX_PROCESSED_FPS,
             frame_width=self.parameters.INCIDENTS_FRAME_WIDTH,
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
+            file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
+            video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
             pre_recorder=smoke_pre_recorder,
             annotator=smoke_annotator,
         )

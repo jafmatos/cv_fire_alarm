@@ -79,12 +79,24 @@ class Settings(BaseSettings):
         description="Nome do diretório de armazenamento de arquivos de texto de logs de execução dentro do diretório de artefatos.",
     )
 
+    LOGS_FILE_EXTENSION: str = Field(
+        description="Extensão dos arquivos de logs.",
+    )
+
     @property
     def LOGS_DIR(self) -> Path:
         return self.STORAGE_DIR / self.LOGS_SAVE_DIR_NAME
 
     INCIDENTS_SAVE_DIR_NAME: str = Field(
         description="Nome do diretório de armazenamento de arquivos de vídeo de incendentes.",
+    )
+
+    INCIDENTS_FILE_EXTENSION: str = Field(
+        description="Extensão dos arquivos de vídeos de incidentes.",
+    )
+
+    INCIDENTS_VIDEO_CODEC: str = Field(
+        description="Codec dos arquivos de vídeos de incidentes.",
     )
 
     @property
