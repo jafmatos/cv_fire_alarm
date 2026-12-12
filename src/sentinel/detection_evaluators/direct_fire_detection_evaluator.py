@@ -25,7 +25,7 @@ class DirectFireDetectionEvaluator(BaseDetectionEvaluator):
     undetection_temporal_filter: PresenceTemporalFilter
     pre_recorder: PreRecorder | None
     incident_recorder: IncidentRecorder | None
-    on_detected: Callable[[list[Detection]], None]
+    on_detected: Callable[[], None]
     on_not_detected: Callable[[], None]
 
     def __init__(
@@ -38,7 +38,7 @@ class DirectFireDetectionEvaluator(BaseDetectionEvaluator):
         annotator: BaseAnnotator,
         pre_recorder: PreRecorder,
         incident_recorder: IncidentRecorder | None,
-        on_detected: Callable[[list[Detection]], None],
+        on_detected: Callable[[], None],
         on_not_detected: Callable[[], None],
         show: bool = False,
     ):
@@ -115,7 +115,7 @@ class DirectFireDetectionEvaluator(BaseDetectionEvaluator):
                     filename=datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 )
 
-            if self.is_reactive: self.on_detected(detections)
+            if self.is_reactive: self.on_detected()
         elif self.is_object_currently_detected and is_object_consistently_undetected:
             self.is_object_currently_detected = False
 

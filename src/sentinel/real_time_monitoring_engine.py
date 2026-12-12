@@ -1,3 +1,4 @@
+import threading
 import traceback
 from sentinel.logger import Logger
 import time
@@ -44,26 +45,35 @@ class RealTimeMonitoringEngine:
 
     def monitor(
         self,
+        is_stopped_event: threading.Event,
+        is_running_event: threading.Event,
+        is_retrying_event: threading.Event,
         retry_count: int = -1,
         retry_interval_seconds: int = 0,
     ):
         retries = 0
 
-        while True:
+        while not is_stopped_event.is_set():
             try:
-                self.video_capture = CameraVideoCapture(video_source=self.video_source)
-
                 if retries > retry_count >= 0:
                     if self.logger is not None: self.logger.warn(
                         "Número máximo de tentativas atingido. Interrompendo o monitoramento."
                     )
+
+                    is_retrying_event.clear()
+                    is_running_event.clear()
+                    is_stopped_event.set()
 
                     break
 
                 elif retries > 0 and self.logger is not None:
                     self.logger.info(f"Tentativa n° {retries}")
 
-                while self.video_capture.is_connected:
+                    if not is_retrying_event.is_set(): is_retrying_event.set()
+
+                self.video_capture = CameraVideoCapture(video_source=self.video_source)
+
+                while self.video_capture.is_connected and not is_stopped_event.is_set():
                     process_time_start = time.perf_counter()
                     frame = self.video_capture.read_latest()
 
@@ -85,21 +95,32 @@ class RealTimeMonitoringEngine:
                         - total_process_time_seconds
                     )
 
+                    if not is_running_event.is_set():
+                        is_running_event.set()
+
                     if exceeding_time_seconds > 0:
                         time.sleep(exceeding_time_seconds)
 
             except Exception as exception:
-                if self.on_exception is not None: self.on_exception(exception)
                 if self.logger is not None: self.logger.error(traceback.format_exc())
+                if self.on_exception is not None: self.on_exception(exception)
+             
+                if retries < retry_count or retry_count < 0:
+                    is_retrying_event.set()
+                    is_running_event.clear()
+
+                    if self.logger is not None: self.logger.info(f"Tentando novamente em {retry_interval_seconds}s...")
+
+                    time.sleep(retry_interval_seconds)
+
+                retries += 1
 
             finally:
                 self.video_capture and self.video_capture.release()
 
                 cv2.destroyAllWindows()
 
-                if retries < retry_count or retry_count < 0:
-                    if self.logger is not None: self.logger.info(f"Tentando novamente em {retry_interval_seconds}s...")
+                if is_stopped_event.is_set():
+                    is_retrying_event.clear()
+                    is_running_event.clear()
 
-                    time.sleep(retry_interval_seconds)
-
-                retries += 1

@@ -65,16 +65,6 @@ class Settings(BaseSettings):
     def SIREN_DEACTIVATE_URL(self) -> str:
         return f"{self.SIREN_BASE_URL.rstrip('/')}/{self.SIREN_DEACTIVATE_PATH.lstrip('/')}"
 
-    RETRY_COUNT: int = Field(
-        description="Número máximo de tentativas de reiniciar a execução do programa de monitoramento caso algum erro ocorra.",
-        ge=-1,
-    )
-
-    RETRY_INTERVAL_SECONDS: float = Field(
-        description="Intervalo em segundos entre as tentativas de reinício da execução do programa de monitoramento",
-        ge=0,
-    )
-
     RELATIVE_STORAGE_DIR: str = Field(
         description="Caminho relativo ao diretório raíz até o diretório base para armazenamento de artefatos de execução.",
     )

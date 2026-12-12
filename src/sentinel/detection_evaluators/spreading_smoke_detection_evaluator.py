@@ -23,8 +23,7 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
     incident_recorder: IncidentRecorder | None
     tracker: BaseTracker
     temporal_filters: list[LinearRegressionTemporalFilter]
-
-    on_detected: Callable[[list[Detection]], None]
+    on_detected: Callable[[], None]
     on_not_detected: Callable[[], None]
 
     is_object_currently_detected: bool = False
@@ -36,7 +35,7 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
         tracker: IOSTracker,
         temporal_filters: list[LinearRegressionTemporalFilter],
         annotator: BaseAnnotator,
-        on_detected: Callable[[list[Detection]], None],
+        on_detected: Callable[[], None],
         on_not_detected: Callable[[], None],
         pre_recorder: PreRecorder | None = None,
         incident_recorder: IncidentRecorder | None = None,
@@ -124,7 +123,7 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
                     filename=datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 )
 
-            if self.is_reactive: self.on_detected(detections)
+            if self.is_reactive: self.on_detected()
 
         if (
             self.is_object_currently_detected

@@ -296,8 +296,16 @@ class StartMonitoringParamsSchema(BaseModel):
             self.MAX_PROCESSED_FPS * self.SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3
         )
 
-    RETRY_COUNT: ClassVar = settings.RETRY_COUNT
-    RETRY_INTERVAL_SECONDS: ClassVar = settings.RETRY_INTERVAL_SECONDS
+    RETRY_COUNT: int = Field(
+        description="Número máximo de tentativas de reiniciar a execução do programa de monitoramento caso algum erro ocorra.",
+        ge=-1,
+    )
+
+    RETRY_INTERVAL_SECONDS: float = Field(
+        description="Intervalo em segundos entre as tentativas de reinício da execução do programa de monitoramento",
+        ge=0,
+    )
+
     RELATIVE_STORAGE_DIR: ClassVar = settings.RELATIVE_STORAGE_DIR
     STORAGE_DIR: ClassVar = settings.STORAGE_DIR
     LOGS_SAVE_DIR_NAME: ClassVar = settings.LOGS_SAVE_DIR_NAME
