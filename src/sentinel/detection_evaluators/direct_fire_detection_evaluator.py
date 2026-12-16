@@ -36,10 +36,10 @@ class DirectFireDetectionEvaluator(BaseDetectionEvaluator):
         detection_temporal_filters: list[PresenceTemporalFilter],
         undetection_temporal_filter: PresenceTemporalFilter,
         annotator: BaseAnnotator,
-        pre_recorder: PreRecorder,
-        incident_recorder: IncidentRecorder | None,
         on_detected: Callable[[], None],
         on_not_detected: Callable[[], None],
+        incident_recorder: IncidentRecorder | None = None,
+        pre_recorder: PreRecorder | None = None,
         show: bool = False,
     ):
         super().__init__(

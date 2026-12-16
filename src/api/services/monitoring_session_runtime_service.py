@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends
+from fastapi.responses import StreamingResponse
 
 from api.dependencies.get_monitoring_session_state_manager import (
     MonitoringSessionStateManager,
@@ -9,6 +10,7 @@ from api.dependencies.get_monitoring_session_state_manager import (
 from api.exceptions.monitoring_session_exceptions import (
     MonitoringSessionIsNotActiveException,
     MonitoringSessionNotFoundException,
+    MonitoringSessionStreamNotFoundException,
 )
 from api.repositories.monitoring_session_repository import (
     MonitoringSessionRepository,
@@ -46,6 +48,7 @@ class MonitoringSessionRuntimeService:
 
         runtime_monitoring_session = RuntimeMonitoringSession(
             id=monitoring_session.id,
+            start_on_boot=monitoring_session.start_on_boot,
             parameters=MonitoringSessionParametersSchema(
                 **monitoring_session.parameters
             ),
@@ -88,6 +91,30 @@ class MonitoringSessionRuntimeService:
         runtime_monitoring_session.restart()
 
         return {"session": runtime_monitoring_session.to_dict()}
+
+    def stream_video(self, session_id: str, stream_target: str):
+        runtime_monitoring_session = self.monitoring_session_state_manager.get(
+            session_id
+        )
+
+        if (
+            not runtime_monitoring_session
+            or runtime_monitoring_session._is_stopped_event is None
+            or runtime_monitoring_session._is_stopped_event.is_set()
+        ):
+            raise MonitoringSessionIsNotActiveException()
+
+        stream_buffer = runtime_monitoring_session.stream_buffers.get(stream_target)
+
+        if not stream_buffer:
+            raise MonitoringSessionStreamNotFoundException()
+
+        return StreamingResponse(
+            content=stream_buffer.stream_mjpeg(
+                is_stopped_event=runtime_monitoring_session._is_stopped_event
+            ),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+        )
 
 
 def get_monitoring_session_runtime_service(

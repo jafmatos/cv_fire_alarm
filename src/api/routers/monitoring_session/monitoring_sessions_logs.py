@@ -2,13 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
+from api.security import validate_basic
 from api.services.monitoring_session_logs_service import (
     MonitoringSessionLogsService,
     get_monitoring_logs_service,
 )
 
 monitoring_sessions_logs_router = APIRouter(
-    prefix="/logs", tags=["Logs das Sessões de Monitoramento"]
+    prefix="/monitoring/sessions/logs",
+    tags=["Logs das Sessões de Monitoramento"],
+    dependencies=[Depends(validate_basic)],
 )
 
 
@@ -30,4 +33,6 @@ def get_log_file_content(
     session_id: str = Path(..., description="Identificador da sessão de monitoramento"),
     filename: str = Path(..., description="Nome do arquivo de logs"),
 ):
-    return monitoring_session_logs_service.get_log_file_contents(session_id=session_id, filename=filename)
+    return monitoring_session_logs_service.get_log_file_contents(
+        session_id=session_id, filename=filename
+    )

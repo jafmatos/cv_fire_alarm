@@ -1,7 +1,6 @@
 import threading
-import traceback
-from sentinel.logger import Logger
 import time
+import traceback
 from collections.abc import Callable
 from typing import Any
 
@@ -12,6 +11,8 @@ from sentinel.detection_evaluators.base_detection_evaluator import (
     BaseDetectionEvaluator,
 )
 from sentinel.frame_processor import Detection, FrameProcessor
+from sentinel.logger import Logger
+from sentinel.video_stream_buffer import VideoStreamBuffer
 
 
 class RealTimeMonitoringEngine:
@@ -25,6 +26,7 @@ class RealTimeMonitoringEngine:
     on_not_detected: Callable[[], None]
     on_exception: Callable[[Exception], None] | None
     logger: Logger | None
+    stream_buffers: dict[str, VideoStreamBuffer] | None
 
     def __init__(
         self,
@@ -34,6 +36,7 @@ class RealTimeMonitoringEngine:
         detection_evaluators: list[BaseDetectionEvaluator],
         on_exception: Callable[[Exception], None] | None = None,
         logger: Logger | None = None,
+        stream_buffers: dict[str, VideoStreamBuffer] | None = None,
     ):
         self.video_source = video_source
         self.max_processed_fps = max_processed_fps
@@ -42,6 +45,7 @@ class RealTimeMonitoringEngine:
         self.detection_evaluators = detection_evaluators
         self.on_exception = on_exception
         self.logger = logger
+        self.stream_buffers = stream_buffers
 
     def monitor(
         self,
@@ -81,6 +85,12 @@ class RealTimeMonitoringEngine:
 
                     for evaluator in self.detection_evaluators:
                         annot_frame = evaluator.assimilate(frame.copy(), detections)
+
+                        if (
+                            self.stream_buffers is not None
+                            and evaluator.name in self.stream_buffers
+                        ):
+                            self.stream_buffers[evaluator.name].publish(annot_frame)
 
                         if evaluator.show:
                             cv2.imshow(evaluator.name, annot_frame)

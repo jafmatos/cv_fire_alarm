@@ -54,7 +54,6 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
         self.incident_recorder = incident_recorder
         self.tracker = tracker
         self.temporal_filters = temporal_filters
-
         self.consistently_detected_track_ids = set()
 
     def assimilate(self, frame: MatLike, detections: list[Detection]) -> MatLike:
@@ -99,6 +98,7 @@ class SpreadingSmokeDetectionEvaluator(BaseDetectionEvaluator):
                             id=track_id,
                             value=temporal_filter._median(track_id),
                         )
+                        
                     else:
                         temporal_filter.append(
                             id=track_id,

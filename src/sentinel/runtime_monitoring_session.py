@@ -5,7 +5,7 @@ from typing import NamedTuple
 import onnxruntime as ort
 from onnxruntime import InferenceSession
 
-from sentinel.actuator_controller import ActuatorController
+from sentinel.activation_controller import ActivationController
 from sentinel.annotators.fire_annotator import FireAnnotator
 from sentinel.annotators.smoke_annotator import SmokeAnnotator
 from sentinel.detection_evaluators.direct_fire_detection_evaluator import (
@@ -30,6 +30,7 @@ from sentinel.value_getters.centroid_y_value_getter import (
     CentroidYValueGetter,
 )
 from sentinel.value_getters.coverage_value_getter import CoverageValueGetter
+from sentinel.video_stream_buffer import VideoStreamBuffer
 
 
 class MonitoringStatusTuple(NamedTuple):
@@ -51,14 +52,24 @@ class RuntimeMonitoringSession:
     id: str
     model: InferenceSession
     parameters: MonitoringSessionParameters
+    start_on_boot: bool
     thread: threading.Thread | None = None
+    stream_buffers: dict[str, VideoStreamBuffer]
     _is_retrying_event: threading.Event | None = None
     _is_running_event: threading.Event | None = None
     _is_stopped_event: threading.Event | None = None
+    _activation_controller: ActivationController
 
-    def __init__(self, id: str, parameters: MonitoringSessionParameters):
+    def __init__(
+        self, id: str, start_on_boot: bool, parameters: MonitoringSessionParameters
+    ):
         self.id = id
+        self.start_on_boot = start_on_boot
         self.parameters = parameters
+        self.stream_buffers = {
+            "fire": VideoStreamBuffer(),
+            "smoke": VideoStreamBuffer(),
+        }
 
     def to_dict(self):
         return {"id": self.id, "status": self.status(), "params": dict(self.parameters)}
@@ -82,9 +93,11 @@ class RuntimeMonitoringSession:
             max_days_age=self.parameters.LOGS_MAX_AGE_DAYS,
         )
 
-        actuator_controller = ActuatorController(
-            actuator_activate_url=self.parameters.SIREN_ACTIVATE_URL,
-            actuator_deactivate_url=self.parameters.SIREN_DEACTIVATE_URL,
+        self._activation_controller = ActivationController(
+            activation_url=self.parameters.ACTIVATION_URL,
+            deactivation_url=self.parameters.DEACTIVATION_URL,
+            max_workers=self.parameters.THREAD_POOL_EXECUTOR_MAX_WORKERS,
+            request_timeout=self.parameters.ACTIVATOR_HTTP_REQUEST_TIMEOUT,
             logger=logger,
         )
 
@@ -115,7 +128,7 @@ class RuntimeMonitoringSession:
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
             file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
             video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
-            pre_recorder=fire_pre_recorder,
+            # pre_recorder=fire_pre_recorder,
             annotator=fire_annotator,
         )
 
@@ -142,10 +155,10 @@ class RuntimeMonitoringSession:
                 threshold=self.parameters.FIRE_UNDETECT_DEQUE_THRESHOLD,
             ),
             annotator=fire_annotator,
-            pre_recorder=fire_pre_recorder,
+            # pre_recorder=fire_pre_recorder,
             incident_recorder=direct_fire_incident_recorder,
-            on_detected=actuator_controller.activate,
-            on_not_detected=actuator_controller.deactivate,
+            on_detected=self._activation_controller.activate,
+            on_not_detected=self._activation_controller.deactivate,
             show=self.parameters.SHOW,
         )
 
@@ -167,7 +180,7 @@ class RuntimeMonitoringSession:
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
             file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
             video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
-            pre_recorder=smoke_pre_recorder,
+            # pre_recorder=smoke_pre_recorder,
             annotator=smoke_annotator,
         )
 
@@ -222,10 +235,10 @@ class RuntimeMonitoringSession:
             tracker=spreading_smoke_tracker,
             temporal_filters=spreading_smoke_temporal_filters,
             annotator=smoke_annotator,
-            pre_recorder=smoke_pre_recorder,
+            # pre_recorder=smoke_pre_recorder,
             incident_recorder=spreading_smoke_incident_recorder,
-            on_detected=actuator_controller.activate,
-            on_not_detected=actuator_controller.deactivate,
+            on_detected=self._activation_controller.activate,
+            on_not_detected=self._activation_controller.deactivate,
             show=self.parameters.SHOW,
         )
 
@@ -238,6 +251,10 @@ class RuntimeMonitoringSession:
                 spreading_smoke_detection_evaluator,
             ],
             logger=logger,
+            stream_buffers={
+                direct_fire_detection_evaluator.name: self.stream_buffers["fire"],
+                spreading_smoke_detection_evaluator.name: self.stream_buffers["smoke"],
+            },
         )
 
         real_time_monitoring_engine.monitor(
@@ -258,8 +275,7 @@ class RuntimeMonitoringSession:
         self._is_running_event.wait(timeout=10.0)
 
     def stop(self):
-        if self.thread is not None and self.thread.is_alive():
-            self.thread.join(timeout=1.0)
+        self._activation_controller.clear()
 
         if self._is_stopped_event is not None:
             self._is_stopped_event.set()
@@ -267,6 +283,9 @@ class RuntimeMonitoringSession:
             self._is_running_event.clear()
         if self._is_retrying_event is not None:
             self._is_retrying_event.clear()
+
+        if self.thread is not None and self.thread.is_alive():
+            self.thread.join(timeout=1.0)
 
     def restart(self):
         self.stop()

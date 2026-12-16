@@ -66,10 +66,12 @@ class MonitoringSessionService:
 
         existing_runtime_monitoring_session = self.monitoring_session_state_manager.get(session_id=session_id)
 
-        if existing_runtime_monitoring_session.status() in [MONITORING_SESSION_STATUS.RUNNING, MONITORING_SESSION_STATUS.RETRYING]:
-            raise MonitoringSessionIsActiveException()
+        if existing_runtime_monitoring_session is not None:
+            if existing_runtime_monitoring_session.status() in [MONITORING_SESSION_STATUS.RUNNING, MONITORING_SESSION_STATUS.RETRYING]:
+                raise MonitoringSessionIsActiveException()
 
-        self.monitoring_session_state_manager.remove(session_id=session_id)
+            self.monitoring_session_state_manager.remove(session_id=session_id)
+
         self.monitoring_session_repository.delete(id=session_id)
 
         return {"session": None}

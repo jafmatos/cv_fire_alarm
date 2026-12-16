@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinela — Painel de Monitoramento</title>
+  <link rel="stylesheet" href="/ui/styles.css?v=7" />
+  <script src="/ui/app.js?v=7"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body>
+  <div class="app-shell" x-data="sentinelApp()" x-cloak>
+    <!-- Sidebar Esquerda -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div class="brand-text">
+          <h1>Sentinela</h1>
+          <span>Detecção de Incêndio</span>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Navegação</div>
+      <ul class="nav-list">
+        <li>
+          <button
+            type="button"
+            class="nav-btn"
+            :class="{ 'active': activeSection === 'runtime' }"
+            @click="switchSection('runtime')"
+          >
+            <span class="nav-btn-left">
+              <span class="nav-icon">◉</span>
+              <span>Monitoramento ao Vivo</span>
+            </span>
+            <span class="nav-badge" x-text="activeCount()"></span>
+          </button>
+        </li>
+
+        <li>
+          <button
+            type="button"
+            class="nav-btn"
+            :class="{ 'active': activeSection === 'sessions' }"
+            @click="switchSection('sessions')"
+          >
+            <span class="nav-btn-left">
+              <span class="nav-icon">☰</span>
+              <span>Sessões</span>
+            </span>
+            <span class="nav-badge" x-text="sessions.length"></span>
+          </button>
+        </li>
+
+        <li>
+          <button
+            type="button"
+            class="nav-btn"
+            :class="{ 'active': activeSection === 'incidents' }"
+            @click="switchSection('incidents')"
+          >
+            <span class="nav-btn-left">
+              <span class="nav-icon">▶</span>
+              <span>Incidentes</span>
+            </span>
+          </button>
+        </li>
+
+        <li>
+          <button
+            type="button"
+            class="nav-btn"
+            :class="{ 'active': activeSection === 'logs' }"
+            @click="switchSection('logs')"
+          >
+            <span class="nav-btn-left">
+              <span class="nav-icon">≣</span>
+              <span>Logs</span>
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="api-health">
+          <div class="health-dot-wrap">
+            <span
+              class="health-dot"
+              :class="apiOnline ? 'online' : 'offline'"
+            ></span>
+            <span x-text="apiOnline ? 'Serviço Online' : 'Serviço Indisponível'"></span>
+          </div>
+          <a href="/docs" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none; font-size:0.74rem;">
+            Documentação ↗
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 x-text="sectionTitle()"></h2>
+          <p x-text="sectionSubtitle()"></p>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="btn btn-sm"
+            @click="refreshAll()"
+            :disabled="loadingGlobal"
+          >
+            <span x-text="loadingGlobal ? 'Atualizando...' : '↻ Atualizar'"></span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            @click="openCreateModal()"
+          >
+            + Nova Sessão
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. SEÇÃO: EXECUÇÃO AO VIVO (RUNTIME) -->
+        <section x-show="activeSection === 'runtime'">
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-label">Sessões Cadastradas</div>
+              <div class="stat-value" x-text="sessions.length"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Em Monitoramento Ativo</div>
+              <div class="stat-value" style="color: var(--success);" x-text="activeCount()"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Tentando Reconexão</div>
+              <div class="stat-value" style="color: var(--warning);" x-text="retryingCount()"></div>
+            </div>
+          </div>
+
+          <template x-if="sessions.length === 0">
+            <div class="panel-card empty-state">
+              <h3>Nenhuma sessão cadastrada</h3>
+              <p>Cadastre uma câmera com seus parâmetros de detecção para iniciar o monitoramento em tempo real.</p>
+              <button type="button" class="btn btn-primary" @click="openCreateModal()">
+                + Cadastrar Primeira Sessão
+              </button>
+            </div>
+          </template>
+
+          <div class="camera-grid" x-show="sessions.length > 0">
+            <template x-for="session in sessions" :key="session.id">
+              <div class="camera-card">
+                <div class="camera-card-header">
+                  <div class="camera-title-group">
+                    <h3 x-text="session.label || 'Sessão sem título'"></h3>
+                    <span class="camera-id mono" x-text="session.id"></span>
+                  </div>
+                  <span :class="statusBadgeClass(session.id)" x-text="getSessionStatus(session.id)"></span>
+                </div>
+
+                <div
+                  class="camera-viewport"
+                  :id="'camera-viewport-' + session.id"
+                  :data-session-id="session.id || ''"
+                  :class="{ 'is-fullscreen': isFullscreen(session.id), 'is-fullscreen-fallback': isFullscreenFallback(session.id) }"
+                  @dblclick="toggleFullscreen(session.id)"
+                >
+                  <template x-if="activeSection === 'runtime' && isSessionStreaming(session.id) && !switchingStreamIds[session.id]">
+                    <img
+                      :id="'stream-img-' + session.id"
+                      :src="getStreamUrl(session.id)"
+                      :alt="session.label || session.id"
+                    />
+                  </template>
+
+                  <template x-if="!isSessionStreaming(session.id)">
+                    <div class="viewport-placeholder">
+                      <div style="font-size:1.3rem; margin-bottom:6px;">⊘</div>
+                      <div x-text="streamPlaceholderText(session.id)"></div>
+                    </div>
+                  </template>
+
+                  <div class="fullscreen-info-Floating" x-show="isFullscreen(session.id)" @dblclick.stop>
+                    <span class="fullscreen-info-title" x-text="session.label || 'Sessão sem título'"></span>
+                    <span :class="statusBadgeClass(session.id)" x-text="getSessionStatus(session.id)"></span>
+                  </div>
+
+                  <div class="stream-mode-Floating" @dblclick.stop>
+                    <button
+                      type="button"
+                      class="mode-tab"
+                      :class="{ 'active': (streamTargets[session.id] || 'fire') === 'fire' }"
+                      @click="setStreamTarget(session.id, 'fire')"
+                    >
+                      Fogo
+                    </button>
+                    <button
+                      type="button"
+                      class="mode-tab"
+                      :class="{ 'active': streamTargets[session.id] === 'smoke' }"
+                      @click="setStreamTarget(session.id, 'smoke')"
+                    >
+                      Fumaça
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="fullscreen-btn"
+                    :title="isFullscreen(session.id) ? 'Sair da tela cheia (Esc)' : 'Tela cheia'"
+                    :aria-label="isFullscreen(session.id) ? 'Sair da tela cheia' : 'Tela cheia'"
+                    @click="toggleFullscreen(session.id)"
+                    @dblclick.stop
+                  >
+                    <svg x-show="!isFullscreen(session.id)" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <polyline points="9 21 3 21 3 15"></polyline>
+                      <line x1="21" y1="3" x2="14" y2="10"></line>
+                      <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <svg x-show="isFullscreen(session.id)" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="4 14 10 14 10 20"></polyline>
+                      <polyline points="20 10 14 10 14 4"></polyline>
+                      <line x1="14" y1="10" x2="21" y2="3"></line>
+                      <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <span x-show="isFullscreen(session.id)">Sair da tela cheia</span>
+                  </button>
+                </div>
+
+                <div class="camera-card-footer">
+                  <span
+                    class="camera-meta mono"
+                    :title="(session.parameters && session.parameters.VIDEO_STREAM_URL) || ''"
+                    x-text="(session.parameters && session.parameters.VIDEO_STREAM_URL) || '-'"
+                  ></span>
+
+                  <div class="camera-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      x-show="canStart(session.id)"
+                      :disabled="!canStart(session.id)"
+                      @click="runtimeAction(session.id, 'start')"
+                    >
+                      Iniciar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      x-show="canPause(session.id)"
+                      :disabled="!canPause(session.id)"
+                      @click="runtimeAction(session.id, 'pause')"
+                    >
+                      Pausar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      x-show="canRestart(session.id)"
+                      :disabled="!canRestart(session.id)"
+                      @click="runtimeAction(session.id, 'restart')"
+                      title="Aplica alterações recentes e reinicia a sessão"
+                    >
+                      Reiniciar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      @click="openSessionIncidents(session.id)"
+                      title="Ver gravações de incidentes"
+                    >
+                      Incidentes
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      @click="openSessionLogs(session.id)"
+                      title="Ver arquivos de log"
+                    >
+                      Logs
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- 2. SEÇÃO: SESSÕES -->
+        <section x-show="activeSection === 'sessions'">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <strong style="font-size:0.95rem;">Sessões Cadastradas</strong>
+                <div style="font-size:0.78rem; color:var(--text-muted);">
+                  Pause a sessão antes de removê-la.
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" @click="openCreateModal()">
+                + Cadastrar Sessão
+              </button>
+            </div>
+
+            <template x-if="sessions.length === 0">
+              <div class="empty-state">
+                <h3>Nenhuma sessão cadastrada</h3>
+                <p>Cadastre uma sessão de monitoramento para começar.</p>
+              </div>
+            </template>
+
+            <div class="table-wrap" x-show="sessions.length > 0">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Identificação</th>
+                    <th>Origem do Vídeo</th>
+                    <th>Taxa / Resolução</th>
+                    <th>Início Automático</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="session in sessions" :key="session.id">
+                    <tr>
+                      <td>
+                        <div style="font-weight:600;" x-text="session.label || 'Sem título'"></div>
+                        <div class="mono" style="font-size:0.73rem; color:var(--text-dim);" x-text="session.id"></div>
+                      </td>
+                      <td class="mono" style="font-size:0.8rem; color:var(--text-muted);" x-text="session.parameters?.VIDEO_STREAM_URL || '-'"></td>
+                      <td class="mono" style="font-size:0.8rem;">
+                        <span x-text="(session.parameters?.MAX_PROCESSED_FPS || '-') + ' FPS'"></span>
+                        <span style="color:var(--text-dim);"> · </span>
+                        <span x-text="(session.parameters?.PREPROCESSING_FRAME_SIZE || '-') + 'px'"></span>
+                      </td>
+                      <td style="font-size:0.82rem;">
+                        <span
+                          :style="session.start_on_boot ? 'color: var(--success); font-weight: 600;' : 'color: var(--text-dim);'"
+                          x-text="session.start_on_boot ? 'Sim' : 'Não'"
+                        ></span>
+                      </td>
+                      <td>
+                        <span :class="statusBadgeClass(session.id)" x-text="getSessionStatus(session.id)"></span>
+                      </td>
+                      <td>
+                        <div class="row-actions">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            x-show="canStart(session.id)"
+                            :disabled="!canStart(session.id)"
+                            @click="runtimeAction(session.id, 'start')"
+                          >
+                            Iniciar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            x-show="canPause(session.id)"
+                            :disabled="!canPause(session.id)"
+                            @click="runtimeAction(session.id, 'pause')"
+                          >
+                            Pausar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            @click="openEditModal(session)"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-danger"
+                            :disabled="!canRemove(session.id)"
+                            :title="!canRemove(session.id) ? 'Pause a sessão antes de remover' : 'Remover sessão'"
+                            @click="deleteSession(session)"
+                          >
+                            Remover
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SEÇÃO: INCIDENTES -->
+        <section x-show="activeSection === 'incidents'">
+          <div class="split-layout">
+            <div class="explorer-sidebar">
+              <div class="explorer-controls">
+                <div>
+                  <label class="form-label">Sessão de Monitoramento</label>
+                  <select
+                    class="select-input"
+                    x-model="selectedIncidentSessionId"
+                    @change="loadIncidentFiles()"
+                  >
+                    <option value="">Selecione uma sessão...</option>
+                    <template x-for="s in sessions" :key="s.id">
+                      <option :value="s.id" x-text="(s.label || 'Sem título') + ' (' + s.id.slice(0, 8) + ')'"></option>
+                    </template>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  @click="loadIncidentFiles()"
+                  :disabled="!selectedIncidentSessionId || loadingIncidents"
+                >
+                  ↻ Recarregar Lista
+                </button>
+              </div>
+
+              <template x-if="incidentFiles.length === 0">
+                <div class="empty-state" style="padding:28px 16px;">
+                  <p style="margin:0;">Nenhum vídeo de incidente encontrado para esta sessão.</p>
+                </div>
+              </template>
+
+              <ul class="file-list" x-show="incidentFiles.length > 0">
+                <template x-for="file in incidentFiles" :key="file">
+                  <li>
+                    <button
+                      type="button"
+                      class="file-item-btn mono"
+                      :class="{ 'active': selectedIncidentFile === file }"
+                      @click="selectedIncidentFile = file"
+                      x-text="file"
+                    ></button>
+                  </li>
+                </template>
+              </ul>
+            </div>
+
+            <div class="explorer-viewer">
+              <div class="viewer-toolbar">
+                <div>
+                  <strong class="mono" style="font-size:0.88rem;" x-text="selectedIncidentFile || 'Nenhum incidente selecionado'"></strong>
+                </div>
+                <template x-if="selectedIncidentFile">
+                  <a
+                    class="btn btn-sm"
+                    :href="getIncidentVideoUrl()"
+                    :download="selectedIncidentFile"
+                    target="_blank"
+                  >
+                    ↓ Baixar Vídeo
+                  </a>
+                </template>
+              </div>
+
+              <div class="video-stage">
+                <template x-if="selectedIncidentFile">
+                  <video
+                    controls
+                    autoplay
+                    :key="getIncidentVideoUrl()"
+                    :src="getIncidentVideoUrl()"
+                  >
+                    Seu navegador não suporta a reprodução deste formato de vídeo.
+                  </video>
+                </template>
+                <template x-if="!selectedIncidentFile">
+                  <div class="viewport-placeholder">
+                    Selecione uma gravação na coluna à esquerda para reproduzir o incidente.
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. SEÇÃO: LOGS -->
+        <section x-show="activeSection === 'logs'">
+          <div class="split-layout">
+            <div class="explorer-sidebar">
+              <div class="explorer-controls">
+                <div>
+                  <label class="form-label">Sessão de Monitoramento</label>
+                  <select
+                    class="select-input"
+                    x-model="selectedLogSessionId"
+                    @change="loadLogFiles()"
+                  >
+                    <option value="">Selecione uma sessão...</option>
+                    <template x-for="s in sessions" :key="s.id">
+                      <option :value="s.id" x-text="(s.label || 'Sem título') + ' (' + s.id.slice(0, 8) + ')'"></option>
+                    </template>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  @click="loadLogFiles()"
+                  :disabled="!selectedLogSessionId || loadingLogs"
+                >
+                  ↻ Atualizar Logs
+                </button>
+              </div>
+
+              <template x-if="logFiles.length === 0">
+                <div class="empty-state" style="padding:28px 16px;">
+                  <p style="margin:0;">Nenhum arquivo de log registrado para esta sessão.</p>
+                </div>
+              </template>
+
+              <ul class="file-list" x-show="logFiles.length > 0">
+                <template x-for="file in logFiles" :key="file">
+                  <li>
+                    <button
+                      type="button"
+                      class="file-item-btn mono"
+                      :class="{ 'active': selectedLogFile === file }"
+                      @click="selectLogFile(file)"
+                      x-text="file"
+                    ></button>
+                  </li>
+                </template>
+              </ul>
+            </div>
+
+            <div class="explorer-viewer">
+              <div class="viewer-toolbar">
+                <strong class="mono" style="font-size:0.88rem;" x-text="selectedLogFile || 'Nenhum arquivo aberto'"></strong>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input
+                    type="text"
+                    class="text-input"
+                    style="width:220px; padding:6px 10px; font-size:0.8rem;"
+                    placeholder="Filtrar registros..."
+                    x-model="logFilter"
+                  />
+                  <template x-if="selectedLogFile">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      @click="selectLogFile(selectedLogFile)"
+                    >
+                      ↻
+                    </button>
+                  </template>
+                  <template x-if="selectedLogFile">
+                    <a
+                      class="btn btn-sm"
+                      :href="getLogDownloadUrl()"
+                      :download="selectedLogFile"
+                      target="_blank"
+                    >
+                      ↓ Baixar
+                    </a>
+                  </template>
+                </div>
+              </div>
+
+              <div class="log-terminal mono">
+                <template x-if="!selectedLogFile">
+                  <div style="color:var(--text-dim);">Selecione um arquivo de log à esquerda para inspecionar o conteúdo.</div>
+                </template>
+                <template x-if="selectedLogFile && filteredLogLines().length === 0">
+                  <div style="color:var(--text-dim);">Nenhuma linha encontrada para o filtro atual.</div>
+                </template>
+                <template x-for="(line, idx) in filteredLogLines()" :key="idx">
+                  <div :class="logLineClass(line)" x-text="line"></div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MODAL DE CRIAÇÃO / EDIÇÃO DE SESSÃO -->
+    <div
+      class="modal-backdrop"
+      x-show="editorOpen"
+      @keydown.escape.window="editorOpen = false"
+    >
+      <div class="modal-panel" @click.outside="editorOpen = false">
+        <div class="modal-header">
+          <h3 x-text="editorMode === 'create' ? 'Nova Sessão de Monitoramento' : 'Editar Sessão de Monitoramento'"></h3>
+          <button type="button" class="btn btn-ghost btn-sm" @click="editorOpen = false">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div>
+            <label class="form-label">Nome da Sessão</label>
+            <input
+              type="text"
+              class="text-input"
+              placeholder="Ex.: Câmera Galpão Leste"
+              x-model="editorLabel"
+            />
+          </div>
+
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              x-model="editorStartOnBoot"
+            />
+            <div>
+              <strong>Iniciar automaticamente com o sistema</strong>
+              <span>Inicia o monitoramento desta câmera automaticamente quando o serviço for iniciado.</span>
+            </div>
+          </label>
+
+          <div>
+            <div class="env-toolbar">
+              <label class="form-label" style="margin:0;">
+                Parâmetros da Sessão
+              </label>
+              <button
+                type="button"
+                class="btn btn-sm"
+                @click="resetEditorDefaults()"
+              >
+                Restaurar Padrão
+              </button>
+            </div>
+            <textarea
+              class="env-editor"
+              spellcheck="false"
+              x-model="editorEnvText"
+            ></textarea>
+          </div>
+
+          <div class="alert-error" x-show="editorError" x-text="editorError"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" @click="editorOpen = false">
+            Cancelar
+          </button>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <template x-if="editorMode === 'edit' && canRestart(editorSessionId)">
+              <button
+                type="button"
+                class="btn"
+                :disabled="editorSaving"
+                @click="saveSession(false)"
+              >
+                Apenas Salvar
+              </button>
+            </template>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="editorSaving"
+              @click="saveSession(true)"
+            >
+              <span
+                x-text="editorSaving
+                  ? 'Salvando...'
+                  : (editorMode === 'create'
+                      ? 'Criar Sessão'
+                      : (canRestart(editorSessionId)
+                          ? 'Salvar e Aplicar'
+                          : 'Salvar Alterações'))"
+              ></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOASTS -->
+    <div class="toast-stack">
+      <template x-for="t in toasts" :key="t.id">
+        <div class="toast" :class="t.type" x-text="t.message"></div>
+      </template>
+    </div>
+  </div>
+</body>
+</html>

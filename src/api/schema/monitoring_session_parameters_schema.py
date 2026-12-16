@@ -6,12 +6,12 @@ from api.config import settings
 
 
 class MonitoringSessionParametersSchema(BaseModel):
-    CLASS_NAMES: ClassVar = settings.CLASS_NAMES
-    FIRE_CLASS_INDEX: ClassVar = settings.FIRE_CLASS_INDEX
-    SMOKE_CLASS_INDEX: ClassVar = settings.SMOKE_CLASS_INDEX
-    RELATIVE_WEIGHTS_PATH: ClassVar = settings.RELATIVE_WEIGHTS_PATH
-    ROOT_DIR: ClassVar = settings.ROOT_DIR
-    ONNX_MODEL_PATH: ClassVar = settings.ONNX_MODEL_PATH
+    CLASS_NAMES: ClassVar[dict[int, str]] = settings.CLASS_NAMES
+    FIRE_CLASS_INDEX: ClassVar[int] = settings.FIRE_CLASS_INDEX
+    SMOKE_CLASS_INDEX: ClassVar[int] = settings.SMOKE_CLASS_INDEX
+    RELATIVE_WEIGHTS_PATH: ClassVar[str] = settings.RELATIVE_WEIGHTS_PATH
+    ROOT_DIR: ClassVar[str] = settings.ROOT_DIR
+    ONNX_MODEL_PATH: ClassVar[str] = settings.ONNX_MODEL_PATH
 
     PREPROCESSING_FRAME_SIZE: int = Field(
         description="Tamanho para o redimensionamento dos frames antes do processamento pelo modelo.",
@@ -37,18 +37,22 @@ class MonitoringSessionParametersSchema(BaseModel):
         le=120,
     )
 
-    SHOW: ClassVar = settings.SHOW
+    SHOW: ClassVar[bool] = settings.SHOW
 
     VIDEO_STREAM_URL: str = Field(
         description="URL em que o vídeo em tempo real é disponibilizado para consumo (HTTP, HTTPS, RTSP).",
         pattern=r"^(http|https|rtsp)://.+$",
     )
 
-    SIREN_BASE_URL: ClassVar = settings.SIREN_BASE_URL
-    SIREN_ACTIVATE_PATH: ClassVar = settings.SIREN_ACTIVATE_PATH
-    SIREN_DEACTIVATE_PATH: ClassVar = settings.SIREN_DEACTIVATE_PATH
-    SIREN_ACTIVATE_URL: ClassVar = settings.SIREN_ACTIVATE_URL
-    SIREN_DEACTIVATE_URL: ClassVar = settings.SIREN_DEACTIVATE_URL
+    ACTIVATION_URL: str = Field(
+        description="URL de requisição para webhook quando um .",
+        pattern=r"^(http|https)://.+$",
+    )
+
+    DEACTIVATION_URL: str = Field(
+        description="URL de requisição para webhook ao detectar incêndio.",
+        pattern=r"^(http|https)://.+$",
+    )
 
     FIRE_MINIMUM_CONFIDENCE: float = Field(
         description="Confiança mínima para considerar detecções de fogo válidas.",
@@ -330,24 +334,21 @@ class MonitoringSessionParametersSchema(BaseModel):
         ge=0,
     )
 
-    RELATIVE_STORAGE_DIR: ClassVar = settings.RELATIVE_STORAGE_DIR
-    STORAGE_DIR: ClassVar = settings.STORAGE_DIR
-    LOGS_SAVE_DIR_NAME: ClassVar = settings.LOGS_SAVE_DIR_NAME
-    LOGS_DIR: ClassVar = settings.LOGS_DIR
-    LOGS_FILE_EXTENSION: ClassVar = settings.LOGS_FILE_EXTENSION
-
+    RELATIVE_STORAGE_DIR: ClassVar[str] = settings.RELATIVE_STORAGE_DIR
+    STORAGE_DIR: ClassVar[str] = settings.STORAGE_DIR
+    LOGS_SAVE_DIR_NAME: ClassVar[str] = settings.LOGS_SAVE_DIR_NAME
+    LOGS_DIR: ClassVar[str] = settings.LOGS_DIR
+    LOGS_FILE_EXTENSION: ClassVar[str] = settings.LOGS_FILE_EXTENSION
 
     LOGS_MAX_AGE_DAYS: int = Field(
         description="Número máximo de dias pelos quais os logs textuais são mantidos em memória.",
         gt=0,
     )
 
-
-    INCIDENTS_SAVE_DIR_NAME: ClassVar = settings.INCIDENTS_SAVE_DIR_NAME
-    INCIDENTS_DIR: ClassVar = settings.INCIDENTS_DIR
-    INCIDENTS_FILE_EXTENSION: ClassVar = settings.INCIDENTS_FILE_EXTENSION
-    INCIDENTS_VIDEO_CODEC: ClassVar = settings.INCIDENTS_VIDEO_CODEC
-
+    INCIDENTS_SAVE_DIR_NAME: ClassVar[str] = settings.INCIDENTS_SAVE_DIR_NAME
+    INCIDENTS_DIR: ClassVar[str] = settings.INCIDENTS_DIR
+    INCIDENTS_FILE_EXTENSION: ClassVar[str] = settings.INCIDENTS_FILE_EXTENSION
+    INCIDENTS_VIDEO_CODEC: ClassVar[str] = settings.INCIDENTS_VIDEO_CODEC
 
     INCIDENTS_MAX_AGE_DAYS: int | None = Field(
         default=None,
@@ -374,3 +375,9 @@ class MonitoringSessionParametersSchema(BaseModel):
         description="Tempo em segundos antes do momento de detecção que devem ser incluídos nos vídeos de incidentes.",
         ge=0,
     )
+
+    THREAD_POOL_EXECUTOR_MAX_WORKERS: ClassVar[int] = (
+        settings.THREAD_POOL_EXECUTOR_MAX_WORKERS
+    )
+    
+    ACTIVATOR_HTTP_REQUEST_TIMEOUT: ClassVar[float] = settings.ACTIVATOR_HTTP_REQUEST_TIMEOUT

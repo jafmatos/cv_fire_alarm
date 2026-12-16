@@ -1,9 +1,11 @@
-from api.routers.monitoring_session.monitoring_sessions_incidents import monitoring_sessions_incidents_router
-from api.routers.monitoring_session.monitoring_sessions_logs import monitoring_sessions_logs_router
-from api.routers.monitoring_session.monitoring_sessions_runtime import monitoring_session_runtime_router
+from sentinel.runtime_monitoring_session import MONITORING_SESSION_STATUS
+import traceback
+from api.logger import logger
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from api.config import settings
 from api.database import models
@@ -13,6 +15,15 @@ from api.dependencies.get_monitoring_session_state_manager import (
 )
 from api.repositories.monitoring_session_repository import MonitoringSessionRepository
 from api.routers.monitoring_session.monitoring_sessions import monitoring_session_router
+from api.routers.monitoring_session.monitoring_sessions_incidents import (
+    monitoring_sessions_incidents_router,
+)
+from api.routers.monitoring_session.monitoring_sessions_logs import (
+    monitoring_sessions_logs_router,
+)
+from api.routers.monitoring_session.monitoring_sessions_runtime import (
+    monitoring_session_runtime_router,
+)
 from api.services.monitoring_session_runtime_service import (
     MonitoringSessionRuntimeService,
 )
@@ -38,12 +49,21 @@ async def lifespan(app: FastAPI):
         monitoring_sessions = monitoring_session_repository.get_all()
 
         for monitoring_session in monitoring_sessions:
+            if not monitoring_session.start_on_boot:
+                continue
+            
             monitoring_session_runtime_service.start(session_id=monitoring_session.id)
 
-        yield
+    except Exception as exception:
+        logger.error(traceback.format_exc())
 
     finally:
+        yield
+
         for session in app.state.monitoring_sessions.values():
+            if session.status() not in [MONITORING_SESSION_STATUS.RUNNING, MONITORING_SESSION_STATUS.RETRYING]:
+                continue
+            
             session.stop()
 
         del app.state.monitoring_sessions
@@ -68,3 +88,9 @@ app.include_router(monitoring_session_router)
 app.include_router(monitoring_session_runtime_router)
 app.include_router(monitoring_sessions_logs_router)
 app.include_router(monitoring_sessions_incidents_router)
+
+app.mount(
+    "/ui",
+    StaticFiles(directory=Path(__file__).resolve().parent / "static", html=True),
+    name="ui",
+)

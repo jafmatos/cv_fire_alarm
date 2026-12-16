@@ -2,23 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
-from api.routers.monitoring_session.monitoring_sessions_incidents import (
-    monitoring_sessions_incidents_router,
-)
-from api.routers.monitoring_session.monitoring_sessions_logs import (
-    monitoring_sessions_logs_router,
-)
-from api.routers.monitoring_session.monitoring_sessions_runtime import (
-    monitoring_session_runtime_router,
-)
 from api.schema.create_monitoring_session import CreateMonitoringSessionSchema
+from api.security import validate_basic
 from api.services.monitoring_session_service import (
     MonitoringSessionService,
     get_monitoring_session_service,
 )
 
 monitoring_session_router = APIRouter(
-    prefix="/monitoring/sessions", tags=["Configuração das Sessões de Monitoramento"]
+    prefix="/monitoring/sessions", 
+    tags=["Configuração das Sessões de Monitoramento"],
+    dependencies=[Depends(validate_basic)]
 )
 
 
