@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sentinela — Painel de Monitoramento</title>
-  <link rel="stylesheet" href="/ui/styles.css?v=7" />
-  <script src="/ui/app.js?v=7"></script>
+  <link rel="stylesheet" href="/ui/styles.css?v=8" />
+  <script src="/ui/app.js?v=9"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body>
@@ -230,6 +230,25 @@
                     </svg>
                     <span x-show="isFullscreen(session.id)">Sair da tela cheia</span>
                   </button>
+                </div>
+
+                <div class="camera-metrics" x-show="hasSessionMetadata(session.id)">
+                  <div class="metric">
+                    <span class="metric-label">Resolução</span>
+                    <span class="metric-value mono" x-text="formatResolution(session.id)"></span>
+                  </div>
+                  <div class="metric">
+                    <span class="metric-label">Processamento</span>
+                    <span class="metric-value mono" x-text="formatProcessTime(session.id) + ' / quadro'"></span>
+                  </div>
+                  <div class="metric">
+                    <span class="metric-label">Situação</span>
+                    <span
+                      class="detection-pill"
+                      :class="isFireDetected(session.id) ? 'is-alert' : 'is-safe'"
+                      x-text="isFireDetected(session.id) ? 'Incêndio detectado' : 'Sem incêndio'"
+                    ></span>
+                  </div>
                 </div>
 
                 <div class="camera-card-footer">

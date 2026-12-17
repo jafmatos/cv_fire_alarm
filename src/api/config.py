@@ -91,6 +91,11 @@ class Settings(BaseSettings):
         description="Tempo máximo de espera em segundos para o envio de requisições de ativação/desativação",
     )
 
+    FRAME_PROCESS_TIME_INTERVAL_SECONDS: int = Field(
+        default=60,
+        description="Tempo de coleta do tempo de processamento por frame para cálculo de média de latência",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )

@@ -381,3 +381,9 @@ class MonitoringSessionParametersSchema(BaseModel):
     )
     
     ACTIVATOR_HTTP_REQUEST_TIMEOUT: ClassVar[float] = settings.ACTIVATOR_HTTP_REQUEST_TIMEOUT
+    FRAME_PROCESS_TIME_INTERVAL_SECONDS: ClassVar[int] = settings.FRAME_PROCESS_TIME_INTERVAL_SECONDS
+
+    @property
+    def FRAME_PROCESS_TIME_DEQUE_MAX_LENGTH(self) -> int:
+        return self.MAX_PROCESSED_FPS * self.FRAME_PROCESS_TIME_INTERVAL_SECONDS
+        

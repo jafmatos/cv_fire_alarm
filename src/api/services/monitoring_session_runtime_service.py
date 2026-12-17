@@ -52,6 +52,7 @@ class MonitoringSessionRuntimeService:
             parameters=MonitoringSessionParametersSchema(
                 **monitoring_session.parameters
             ),
+            
         )
         runtime_monitoring_session.start()
 

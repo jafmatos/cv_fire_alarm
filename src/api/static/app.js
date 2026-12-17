@@ -1,57 +1,76 @@
 const DEFAULT_PARAMETERS_ORDER = [
-  { section: "Fonte de Vídeo e Pré-processamento", keys: [
-    ["VIDEO_STREAM_URL", "http://192.168.1.10:81/stream", "str"],
-    ["PREPROCESSING_FRAME_SIZE", 640, "int"],
-    ["PROCESSING_MINIMUM_CONFIDENCE", 0.15, "float"],
-    ["PROCESSING_MINIMUM_NMS_IOU", 0.2, "float"],
-    ["MAX_PROCESSED_FPS", 5, "int"],
-  ]},
-  { section: "Detecção Direta de Fogo", keys: [
-    ["FIRE_MINIMUM_CONFIDENCE", 0.5, "float"],
-    ["FIRE_MINIMUM_COVERAGE", 0.00001, "float"],
-    ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_1", 4, "int"],
-    ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_1", 0.5, "float"],
-    ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_2", 16, "int"],
-    ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_2", 0.25, "float"],
-    ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_3", 64, "int"],
-    ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_3", 0.125, "float"],
-    ["FIRE_UNDETECT_DEQUE_TIME_SECONDS", 16, "int"],
-    ["FIRE_UNDETECT_DEQUE_THRESHOLD", 0.125, "float"],
-  ]},
-  { section: "Rastreamento e Propagação de Fumaça", keys: [
-    ["SMOKE_TRACKER_LOST_TRACK_SECONDS", 64, "int"],
-    ["SMOKE_TRACKER_ACTIVATION_CONFIDENCE", 0.5, "float"],
-    ["SMOKE_TRACKER_MINIMUM_IOS", 0.5, "float"],
-    ["SMOKE_TRACKER_MINIMUM_BOX_SIZE_FACTOR", 0.5, "float"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1", "absolute", "str"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1", 16, "int"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_1", 0.125, "float"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2", "absolute", "str"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2", 64, "int"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_2", 0.0625, "float"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3", "absolute", "str"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3", 256, "int"],
-    ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_3", 0.03125, "float"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_1", "relative", "str"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1", 16, "int"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_1", 1.0, "float"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2", "relative", "str"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2", 64, "int"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_2", 0.5, "float"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3", "relative", "str"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3", 256, "int"],
-    ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_3", 0.25, "float"],
-  ]},
-  { section: "Retentativas e Retenção de Dados", keys: [
-    ["RETRY_COUNT", -1, "int"],
-    ["RETRY_INTERVAL_SECONDS", 5.0, "float"],
-    ["LOGS_MAX_AGE_DAYS", 30, "int"],
-    ["INCIDENTS_MAX_AGE_DAYS", 365, "nullable_int"],
-    ["INCIDENTS_MAX_OCCURRENCES", 32, "int"],
-    ["INCIDENTS_FRAME_WIDTH", 640, "int"],
-    ["INCIDENTS_FRAME_HEIGHT", 480, "int"],
-    ["INCIDENTS_PRE_RECORD_TIME_SECONDS", 16, "int"],
-  ]},
+  {
+    section: "Fonte de Vídeo e Pré-processamento",
+    keys: [
+      ["VIDEO_STREAM_URL", "http://192.168.1.10:81/stream", "str"],
+      ["PREPROCESSING_FRAME_SIZE", 640, "int"],
+      ["PROCESSING_MINIMUM_CONFIDENCE", 0.15, "float"],
+      ["PROCESSING_MINIMUM_NMS_IOU", 0.2, "float"],
+      ["MAX_PROCESSED_FPS", 5, "int"],
+    ],
+  },
+  {
+    section: "Ativação e Desativação",
+    keys: [
+      ["ACTIVATION_URL", "http://192.168.1.11:80/api/activate", "str"],
+      ["DEACTIVATION_URL", "http://192.168.1.11:80/api/deactivate", "str"],
+    ],
+  },
+  {
+    section: "Detecção Direta de Fogo",
+    keys: [
+      ["FIRE_MINIMUM_CONFIDENCE", 0.5, "float"],
+      ["FIRE_MINIMUM_COVERAGE", 0.00001, "float"],
+      ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_1", 4, "int"],
+      ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_1", 0.5, "float"],
+      ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_2", 16, "int"],
+      ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_2", 0.25, "float"],
+      ["FIRE_DETECT_DEQUE_TIME_SECONDS_LEVEL_3", 64, "int"],
+      ["FIRE_DETECT_DEQUE_THRESHOLD_LEVEL_3", 0.125, "float"],
+      ["FIRE_UNDETECT_DEQUE_TIME_SECONDS", 16, "int"],
+      ["FIRE_UNDETECT_DEQUE_THRESHOLD", 0.125, "float"],
+    ],
+  },
+  {
+    section: "Rastreamento e Propagação de Fumaça",
+    keys: [
+      ["SMOKE_TRACKER_LOST_TRACK_SECONDS", 64, "int"],
+      ["SMOKE_TRACKER_ACTIVATION_CONFIDENCE", 0.5, "float"],
+      ["SMOKE_TRACKER_MINIMUM_IOS", 0.5, "float"],
+      ["SMOKE_TRACKER_MINIMUM_BOX_SIZE_FACTOR", 0.5, "float"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_1", "absolute", "str"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_1", 16, "int"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_1", 0.125, "float"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_2", "absolute", "str"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_2", 64, "int"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_2", 0.0625, "float"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_MODE_LEVEL_3", "absolute", "str"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_TIME_SECONDS_LEVEL_3", 256, "int"],
+      ["SMOKE_DETECT_DEQUE_CENTROID_GROWTH_LEVEL_3", 0.03125, "float"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_1", "relative", "str"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_1", 16, "int"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_1", 1.0, "float"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_2", "relative", "str"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_2", 64, "int"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_2", 0.5, "float"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_MODE_LEVEL_3", "relative", "str"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_TIME_SECONDS_LEVEL_3", 256, "int"],
+      ["SMOKE_DETECT_DEQUE_COVERAGE_GROWTH_LEVEL_3", 0.25, "float"],
+    ],
+  },
+  {
+    section: "Retentativas e Retenção de Dados",
+    keys: [
+      ["RETRY_COUNT", -1, "int"],
+      ["RETRY_INTERVAL_SECONDS", 5.0, "float"],
+      ["LOGS_MAX_AGE_DAYS", 30, "int"],
+      ["INCIDENTS_MAX_AGE_DAYS", 365, "nullable_int"],
+      ["INCIDENTS_MAX_OCCURRENCES", 32, "int"],
+      ["INCIDENTS_FRAME_WIDTH", 640, "int"],
+      ["INCIDENTS_FRAME_HEIGHT", 480, "int"],
+      ["INCIDENTS_PRE_RECORD_TIME_SECONDS", 16, "int"],
+    ],
+  },
 ];
 
 const API_SESSION_STATUS = {
@@ -73,7 +92,9 @@ function serializeParametersToEnv(paramsObj = null) {
       if (paramsObj && Object.prototype.hasOwnProperty.call(paramsObj, key)) {
         value = paramsObj[key];
       }
-      lines.push(`${key}=${value === null || value === undefined ? "" : value}`);
+      lines.push(
+        `${key}=${value === null || value === undefined ? "" : value}`,
+      );
     }
     lines.push("");
   }
@@ -84,7 +105,9 @@ function serializeParametersToEnv(paramsObj = null) {
       lines.push("# Outros Parâmetros");
       for (const key of extraKeys) {
         const value = paramsObj[key];
-        lines.push(`${key}=${value === null || value === undefined ? "" : value}`);
+        lines.push(
+          `${key}=${value === null || value === undefined ? "" : value}`,
+        );
       }
       lines.push("");
     }
@@ -116,7 +139,11 @@ function parseEnvToParameters(envText) {
       rawVal = rawVal.slice(1, -1);
     }
 
-    if (rawVal === "" || rawVal.toLowerCase() === "none" || rawVal.toLowerCase() === "null") {
+    if (
+      rawVal === "" ||
+      rawVal.toLowerCase() === "none" ||
+      rawVal.toLowerCase() === "null"
+    ) {
       result[key] = null;
     } else {
       result[key] = rawVal;
@@ -132,7 +159,9 @@ function formatApiError(errPayload, fallbackMsg) {
   if (Array.isArray(errPayload.detail)) {
     return errPayload.detail
       .map((item) => {
-        const path = Array.isArray(item.loc) ? item.loc.slice(1).join(".") : "campo";
+        const path = Array.isArray(item.loc)
+          ? item.loc.slice(1).join(".")
+          : "campo";
         return `• ${path}: ${item.msg}`;
       })
       .join("\n");
@@ -183,9 +212,14 @@ window.sentinelApp = function () {
 
     async init() {
       const syncFullscreen = () => {
-        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+        const fsEl =
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          null;
         this.fullscreenSessionId =
-          fsEl && fsEl.dataset && fsEl.dataset.sessionId ? fsEl.dataset.sessionId : null;
+          fsEl && fsEl.dataset && fsEl.dataset.sessionId
+            ? fsEl.dataset.sessionId
+            : null;
         if (this.fullscreenSessionId) {
           this.fullscreenFallbackId = null;
         }
@@ -201,7 +235,10 @@ window.sentinelApp = function () {
       await this.refreshAll();
       this.pollTimer = setInterval(() => {
         this.checkHealth();
-        if (this.activeSection === "runtime" || this.activeSection === "sessions") {
+        if (
+          this.activeSection === "runtime" ||
+          this.activeSection === "sessions"
+        ) {
           this.loadRuntime(true);
         }
       }, 5000);
@@ -265,7 +302,11 @@ window.sentinelApp = function () {
     async refreshAll() {
       this.loadingGlobal = true;
       try {
-        await Promise.all([this.checkHealth(), this.loadSessions(), this.loadRuntime()]);
+        await Promise.all([
+          this.checkHealth(),
+          this.loadSessions(),
+          this.loadRuntime(),
+        ]);
       } finally {
         this.loadingGlobal = false;
       }
@@ -307,7 +348,10 @@ window.sentinelApp = function () {
         this.runtimeMap = map;
       } catch (err) {
         if (!silent) {
-          this.notify(`Falha ao atualizar status das sessões: ${err.message}`, "error");
+          this.notify(
+            `Falha ao atualizar status das sessões: ${err.message}`,
+            "error",
+          );
         }
       }
     },
@@ -366,6 +410,35 @@ window.sentinelApp = function () {
       );
     },
 
+    getSessionMetadata(sessionId) {
+      const rt = this.runtimeMap[sessionId];
+      return rt && rt.metadata ? rt.metadata : null;
+    },
+
+    hasSessionMetadata(sessionId) {
+      return (
+        this.isSessionStreaming(sessionId) &&
+        this.getSessionMetadata(sessionId) !== null
+      );
+    },
+
+    isFireDetected(sessionId) {
+      const meta = this.getSessionMetadata(sessionId);
+      return Boolean(meta && meta.is_detected);
+    },
+
+    formatResolution(sessionId) {
+      const meta = this.getSessionMetadata(sessionId);
+      if (!meta || !meta.frame_width || !meta.frame_height) return "-";
+      return `${meta.frame_width}×${meta.frame_height}`;
+    },
+
+    formatProcessTime(sessionId) {
+      const meta = this.getSessionMetadata(sessionId);
+      if (!meta || typeof meta.frame_process_time !== "number") return "-";
+      return `${(meta.frame_process_time * 1000).toFixed(0)} ms`;
+    },
+
     isSessionStreaming(sessionId) {
       return this.getSessionStatus(sessionId) === API_SESSION_STATUS.RUNNING;
     },
@@ -383,21 +456,24 @@ window.sentinelApp = function () {
 
     statusBadgeClass(sessionId) {
       const status = this.getSessionStatus(sessionId);
-      if (status === API_SESSION_STATUS.RUNNING) return "status-pill status-running";
-      if (status === API_SESSION_STATUS.RETRYING) return "status-pill status-retrying";
-      if (status === API_SESSION_STATUS.READY) return "status-pill status-ready";
+      if (status === API_SESSION_STATUS.RUNNING)
+        return "status-pill status-running";
+      if (status === API_SESSION_STATUS.RETRYING)
+        return "status-pill status-retrying";
+      if (status === API_SESSION_STATUS.READY)
+        return "status-pill status-ready";
       return "status-pill status-paused";
     },
 
     activeCount() {
       return this.sessions.filter(
-        (s) => this.getSessionStatus(s.id) === API_SESSION_STATUS.RUNNING
+        (s) => this.getSessionStatus(s.id) === API_SESSION_STATUS.RUNNING,
       ).length;
     },
 
     retryingCount() {
       return this.sessions.filter(
-        (s) => this.getSessionStatus(s.id) === API_SESSION_STATUS.RETRYING
+        (s) => this.getSessionStatus(s.id) === API_SESSION_STATUS.RETRYING,
       ).length;
     },
 
@@ -433,7 +509,10 @@ window.sentinelApp = function () {
     },
 
     isFullscreen(sessionId) {
-      return this.fullscreenSessionId === sessionId || this.fullscreenFallbackId === sessionId;
+      return (
+        this.fullscreenSessionId === sessionId ||
+        this.fullscreenFallbackId === sessionId
+      );
     },
 
     isFullscreenFallback(sessionId) {
@@ -442,7 +521,8 @@ window.sentinelApp = function () {
 
     async exitFullscreen() {
       this.fullscreenFallbackId = null;
-      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      const fsEl =
+        document.fullscreenElement || document.webkitFullscreenElement;
       if (fsEl) {
         try {
           if (document.exitFullscreen) {
@@ -489,9 +569,12 @@ window.sentinelApp = function () {
         this.switchingStreamIds[sessionId] = true;
       }
       try {
-        const res = await this.apiFetch(`/monitoring/sessions/runtime/${action}/${sessionId}`, {
-          method: "PATCH",
-        });
+        const res = await this.apiFetch(
+          `/monitoring/sessions/runtime/${action}/${sessionId}`,
+          {
+            method: "PATCH",
+          },
+        );
         if (res && res.session) {
           this.runtimeMap = { ...this.runtimeMap, [sessionId]: res.session };
         } else {
@@ -527,7 +610,9 @@ window.sentinelApp = function () {
       this.editorSessionId = session.id;
       this.editorLabel = session.label || "";
       this.editorStartOnBoot =
-        session.start_on_boot !== undefined ? Boolean(session.start_on_boot) : true;
+        session.start_on_boot !== undefined
+          ? Boolean(session.start_on_boot)
+          : true;
       this.editorEnvText = serializeParametersToEnv(session.parameters || {});
       this.editorError = "";
       this.editorOpen = true;
@@ -565,16 +650,19 @@ window.sentinelApp = function () {
           });
           this.notify("Sessão cadastrada com sucesso.", "success");
         } else {
-          await this.apiFetch(`/monitoring/sessions/update/${this.editorSessionId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: payload,
-          });
+          await this.apiFetch(
+            `/monitoring/sessions/update/${this.editorSessionId}`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: payload,
+            },
+          );
 
           if (restartIfRunning && this.canRestart(this.editorSessionId)) {
             const res = await this.apiFetch(
               `/monitoring/sessions/runtime/restart/${this.editorSessionId}`,
-              { method: "PATCH" }
+              { method: "PATCH" },
             );
             if (res && res.session) {
               this.runtimeMap = {
@@ -600,7 +688,7 @@ window.sentinelApp = function () {
 
     async deleteSession(session) {
       const confirmed = window.confirm(
-        `Remover permanentemente a sessão "${session.label || session.id}"?`
+        `Remover permanentemente a sessão "${session.label || session.id}"?`,
       );
       if (!confirmed) return;
 
@@ -639,9 +727,11 @@ window.sentinelApp = function () {
       this.loadingIncidents = true;
       try {
         const data = await this.apiFetch(
-          `/monitoring/sessions/incidents/${this.selectedIncidentSessionId}`
+          `/monitoring/sessions/incidents/${this.selectedIncidentSessionId}`,
         );
-        this.incidentFiles = Array.isArray(data.filenames) ? data.filenames : [];
+        this.incidentFiles = Array.isArray(data.filenames)
+          ? data.filenames
+          : [];
         if (
           this.incidentFiles.length > 0 &&
           !this.incidentFiles.includes(this.selectedIncidentFile)
@@ -660,9 +750,10 @@ window.sentinelApp = function () {
     },
 
     getIncidentVideoUrl() {
-      if (!this.selectedIncidentSessionId || !this.selectedIncidentFile) return "";
+      if (!this.selectedIncidentSessionId || !this.selectedIncidentFile)
+        return "";
       return `/monitoring/sessions/incidents/${this.selectedIncidentSessionId}/${encodeURIComponent(
-        this.selectedIncidentFile
+        this.selectedIncidentFile,
       )}`;
     },
 
@@ -684,7 +775,7 @@ window.sentinelApp = function () {
       this.loadingLogs = true;
       try {
         const data = await this.apiFetch(
-          `/monitoring/sessions/logs/${this.selectedLogSessionId}`
+          `/monitoring/sessions/logs/${this.selectedLogSessionId}`,
         );
         this.logFiles = Array.isArray(data.filenames) ? data.filenames : [];
         if (this.logFiles.length > 0) {
@@ -716,9 +807,10 @@ window.sentinelApp = function () {
       this.loadingLogs = true;
       try {
         const text = await this.apiFetch(
-          `/monitoring/sessions/logs/${this.selectedLogSessionId}/${encodeURIComponent(filename)}`
+          `/monitoring/sessions/logs/${this.selectedLogSessionId}/${encodeURIComponent(filename)}`,
         );
-        this.logContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+        this.logContent =
+          typeof text === "string" ? text : JSON.stringify(text, null, 2);
       } catch (err) {
         this.logContent = "";
         this.notify(`Erro ao abrir log: ${err.message}`, "error");
@@ -736,7 +828,11 @@ window.sentinelApp = function () {
     },
 
     logLineClass(line) {
-      if (line.includes("[ERROR]") || line.includes("Traceback") || line.includes("Error")) {
+      if (
+        line.includes("[ERROR]") ||
+        line.includes("Traceback") ||
+        line.includes("Error")
+      ) {
         return "log-line-error";
       }
       if (line.includes("[WARN")) {
@@ -748,7 +844,7 @@ window.sentinelApp = function () {
     getLogDownloadUrl() {
       if (!this.selectedLogSessionId || !this.selectedLogFile) return "#";
       return `/monitoring/sessions/logs/${this.selectedLogSessionId}/${encodeURIComponent(
-        this.selectedLogFile
+        this.selectedLogFile,
       )}`;
     },
 
@@ -770,9 +866,12 @@ window.sentinelApp = function () {
 
     sectionSubtitle() {
       const map = {
-        runtime: "Visualização em tempo real e controle das câmeras monitoradas.",
-        sessions: "Cadastro, configuração de parâmetros e gerenciamento das câmeras.",
-        incidents: "Histórico e reprodução dos vídeos de ocorrências registradas.",
+        runtime:
+          "Visualização em tempo real e controle das câmeras monitoradas.",
+        sessions:
+          "Cadastro, configuração de parâmetros e gerenciamento das câmeras.",
+        incidents:
+          "Histórico e reprodução dos vídeos de ocorrências registradas.",
         logs: "Consulta e busca nos registros de atividade por sessão.",
       };
       return map[this.activeSection] || "";

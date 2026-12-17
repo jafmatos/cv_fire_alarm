@@ -1,3 +1,4 @@
+from sentinel.metadata_registrator import MetadataRegistrator
 import threading
 from pathlib import Path
 from typing import NamedTuple
@@ -58,7 +59,8 @@ class RuntimeMonitoringSession:
     _is_retrying_event: threading.Event | None = None
     _is_running_event: threading.Event | None = None
     _is_stopped_event: threading.Event | None = None
-    _activation_controller: ActivationController
+    _activation_controller: ActivationController | None = None
+    _metadata_registrator: MetadataRegistrator | None = None
 
     def __init__(
         self, id: str, start_on_boot: bool, parameters: MonitoringSessionParameters
@@ -72,7 +74,7 @@ class RuntimeMonitoringSession:
         }
 
     def to_dict(self):
-        return {"id": self.id, "status": self.status(), "params": dict(self.parameters)}
+        return {"id": self.id, "status": self.status(), "params": dict(self.parameters), "metadata": self._metadata_registrator.to_dict()}
 
     def _load_model(self, model_path: Path | str) -> InferenceSession:
         self.model = ort.InferenceSession(
@@ -99,6 +101,10 @@ class RuntimeMonitoringSession:
             max_workers=self.parameters.THREAD_POOL_EXECUTOR_MAX_WORKERS,
             request_timeout=self.parameters.ACTIVATOR_HTTP_REQUEST_TIMEOUT,
             logger=logger,
+        )
+
+        self._metadata_registrator = MetadataRegistrator(
+            frame_process_time_deque_length=self.parameters.FRAME_PROCESS_TIME_DEQUE_MAX_LENGTH,
         )
 
         frame_processor = FrameProcessor(
@@ -128,7 +134,7 @@ class RuntimeMonitoringSession:
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
             file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
             video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
-            # pre_recorder=fire_pre_recorder,
+            pre_recorder=fire_pre_recorder,
             annotator=fire_annotator,
         )
 
@@ -155,7 +161,7 @@ class RuntimeMonitoringSession:
                 threshold=self.parameters.FIRE_UNDETECT_DEQUE_THRESHOLD,
             ),
             annotator=fire_annotator,
-            # pre_recorder=fire_pre_recorder,
+            pre_recorder=fire_pre_recorder,
             incident_recorder=direct_fire_incident_recorder,
             on_detected=self._activation_controller.activate,
             on_not_detected=self._activation_controller.deactivate,
@@ -180,7 +186,7 @@ class RuntimeMonitoringSession:
             frame_height=self.parameters.INCIDENTS_FRAME_HEIGHT,
             file_extension=self.parameters.INCIDENTS_FILE_EXTENSION,
             video_codec=self.parameters.INCIDENTS_VIDEO_CODEC,
-            # pre_recorder=smoke_pre_recorder,
+            pre_recorder=smoke_pre_recorder,
             annotator=smoke_annotator,
         )
 
@@ -235,7 +241,7 @@ class RuntimeMonitoringSession:
             tracker=spreading_smoke_tracker,
             temporal_filters=spreading_smoke_temporal_filters,
             annotator=smoke_annotator,
-            # pre_recorder=smoke_pre_recorder,
+            pre_recorder=smoke_pre_recorder,
             incident_recorder=spreading_smoke_incident_recorder,
             on_detected=self._activation_controller.activate,
             on_not_detected=self._activation_controller.deactivate,
@@ -255,6 +261,7 @@ class RuntimeMonitoringSession:
                 direct_fire_detection_evaluator.name: self.stream_buffers["fire"],
                 spreading_smoke_detection_evaluator.name: self.stream_buffers["smoke"],
             },
+            metadata_registrator=self._metadata_registrator
         )
 
         real_time_monitoring_engine.monitor(
@@ -270,12 +277,14 @@ class RuntimeMonitoringSession:
         self._is_stopped_event = threading.Event()
         self._is_running_event = threading.Event()
         self._is_retrying_event = threading.Event()
+        self._is_detected_event = threading.Event()
 
         self.thread.start()
         self._is_running_event.wait(timeout=10.0)
 
     def stop(self):
         self._activation_controller.clear()
+        self._metadata_registrator.reset()
 
         if self._is_stopped_event is not None:
             self._is_stopped_event.set()
@@ -283,6 +292,8 @@ class RuntimeMonitoringSession:
             self._is_running_event.clear()
         if self._is_retrying_event is not None:
             self._is_retrying_event.clear()
+        if self._is_detected_event is not None:
+            self._is_detected_event.clear()
 
         if self.thread is not None and self.thread.is_alive():
             self.thread.join(timeout=1.0)

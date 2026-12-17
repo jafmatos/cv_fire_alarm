@@ -19,7 +19,7 @@ Por vezes, é extremamente difícil evitar que um incêndio seja iniciado. Porta
 | **Sensoriamento Remoto por Satélite**  | Monitoramento regional e continental       | Milhares de quilômetros | Horas a dias            | Baixo para o usuário final         | Detectam o incêndio apenas quando já alcançou proporções desastrosas                     |
 | **Sentinela** (Visão Computacional)    | Áreas externas com linha de visão direta | Quilômetros             | Segundos a minutos      |                                     | Requer campo de visão desobstruído e a eficácia depende diretamente da qualidade da imagem |
 
-Conforme o exposto, outras tecnologias para detecção de incêndio falham em diferentes fatores como o ambiente de aplicação, alcance de detecção, latência e custo. No Brasil, a empresa de referência em detecção de incêndio no setor do agronegócio é a **umgrauemeio**, que opera as detecções de forma remota, capturando as imagens de câmera por torres locais de observação. Quando o produtor está localizado dentro da área de cobertura das torres já existentes, há planos muito acessíveis que utilizam dessa infraestrutura. Em propriedades fora dessa área, o custo se torna um pouco maior, exigindo a instalação de novas torres. Dessa forma, é preciso discernir as necessidades reais do cliente. Ponderando a relação custo-benefício, a infraestrutura da propriedade e a necessidade de atuação local e autônoma.
+Conforme o exposto, outras tecnologias para detecção de incêndio falham em diferentes fatores como o ambiente de aplicação, alcance de detecção, latência e custo. No Brasil, a empresa de referência em detecção de incêndio no setor do agronegócio é a **umgrauemeio**, que opera as detecções de forma remota, capturando as imagens de câmera por torres locais de observação. Quando o produtor está localizado dentro da área de cobertura das torres já existentes, há planos muito acessíveis que utilizam essa infraestrutura. Em propriedades fora dessa área, o custo se torna um pouco maior, exigindo a instalação de novas torres. Dessa forma, é preciso discernir as necessidades reais do cliente. Ponderando a relação custo-benefício, a infraestrutura da propriedade e a necessidade de atuação local e autônoma.
 
 ## O Que é o Sentinela e Como Funciona
 
@@ -227,9 +227,63 @@ Agora, vamos falar dos resultados. Mesmo utilizando parâmetros muito generalist
 
 ### Gravação de Incidentes
 
+Em determinadas aplicações, pode ser relevante saber como o incêndio começou e como progrediu. Para suprir essa eventual necessidade, o sistema permite a gravação de incidentes. Assim que o programa de monitoramento considera o incêndio detectado, a gravação é iniciada salvando os frames consumidos até que o incêndio seja considerado não detectado. Muitos dos filtros temporais em ambas as estratégias de detecção demoram um certo tempo para validarem a ocorrência. Para disponibilizar mais informações visuais do incidente, também foi implementado um mecanismo de pré-gravação que mantém um certo número de frames anteriores ao momento da detecção, adicionando-os ao arquivo de vídeo de incidente.
+
 ### Registros de Logs
 
+Além de registrar os incidentes, também é de suma importância registrar os logs de execução do programa de monitoramento a fim de facilitar eventuais diagnósticos de funcionamento. Para isso, foi implementado um mecanismo que registra os logs de execução do programa de monitoramento em arquivos de texto ordenados pela data e horário do registro.
+
 ### Tratamento de Exceções
+
+Nesse sistema, é indispensável um tratamento de exceções inteligente, capaz de manter o monitoramento de pé conforme o possível. De longe, as exceções mais frequentes são relacionadas à conexão com as câmeras. Quando o programa de monitoramento passa muito tempo sem receber um novo frame, uma exceção é lançada e naturalmente o programa é interrompido. Assim que isso acontece, a lógica de persistência entra em ação, validando o número de retentativas de execução. Enquanto o número de retentativas não exceder o número máximo configurado, o programa simplesmente continuará reiniciando repetidamente até que a conexão com a câmera seja restabelecida. Dessa forma, só é necessário intervir quando o problema for persistente ou de fato necessite de uma intervenção.
+
+## Sistema de Controle
+
+Até o momento, muito se falou sobre o programa de monitoramento, o quê ele faz e como ele funciona. Mas, ele na realidade é apenas uma peça de todo o sistema. O sistema completo é na verdade composto por três principais componentes: o programa de monitoramento propriamente dito, a API que controla o monitoramento e a interface visual que consome a API e é integrante dela.
+
+A API, desenvolvida utilizando FastAPI e SQLAlchemy permite a configuração de várias sessões de monitoramento com diferentes parâmetros, fontes de vídeo, mecanismos de ativação, lógicas de detecção, etc. Abaixo, as principais funcionalidades da API:
+
+- CRUD de sessões de monitoramento
+- Controle de execução de sessões de monitoramento
+- Consulta de logs de execução por sessão
+- Consulta de vídeos de incidentes por sessão
+- Disponibilização de vídeo processado em tempo real por sessão
+- Início automático de sessões de monitoramento
+- Documentação no endpoint `/docs`
+
+A fim de tornar o sistema portável e de fácil manutenção, foi utilizado o Docker para containerizá-lo. Idealmente a máquina dedicada para a execução dos containers do Sentinela deve estar com a função "Restore on AC Power Loss" ou equivalente ativada para que em uma eventual queda de energia a máquina seja ligada automaticamente e dessa forma o container do sistema de controle e as sessões de monitoramento voltem a funcionar sem necessidade de intervenção.
+
+**Imagem da Documentação da API**
+
+![Imagem da Documentação da API](assets/api_documentacao.png)
+
+### Segurança
+
+Essa API será disponibilizada em rede local para que outros dispositivos possam interagir com o sistema. Por isso, foi necessário implementar Basic Authentication, exigindo login e senha pré-definidos para que terceiros conectados à rede local não tenham acesso ao sistema. Apesar de utilizar Basic Authentication, o sistema ainda não se torna suficientemente seguro na rede local sem utilizar um certificado SSL para garantir o fluxo de dados criptografados entre os dispositivos com acesso e o sistema, impossibilitando a leitura das credenciais de autenticação durante o tráfego de dados. 
+
+### Interface Visual
+
+A interface visual é de uma composição muito simples devido à natureza de disponibilidade local, sendo desenvolvida com HTML, CSS e JS simples por um agente de IA, sempre de acordo com os requisitos funcionais. A fim de manter todo o sistema funcionando como um único corpo, a interface visual se tornou parte integrante da API, sendo servida como recurso estático no endpoint `/ui`.
+
+**Imagem da Aba de Monitoramento ao Vivo**
+
+![Imagem da Aba de Monitoramento ao Vivo](assets/interface_monitoramento_ao_vivo.png)
+
+**Imagem da Aba de Sessões de Monitoramento**
+
+![Imagem da Aba de Sessões de Monitoramento](assets/interface_sessoes_monitoramento.png)
+
+**Imagem do Formulário de Cadastro e Atualização de Sessões**
+
+![Imagem do Formulário de Cadastro e Atualização de Sessões](assets/interface_formulario_cadastro_edicao_sessao.png)
+
+**Imagem da Aba de Consulta de Incidentes**
+
+![Imagem da Aba de Consulta de Incidentes](assets/interface_consulta_incidentes.png)
+
+**Imagem da Aba de Consulta de Logs de Execução**
+
+![Imagem da Aba de Consulta de Logs de Execução](assets/interface_consulta_logs.png)
 
 ## Integração com Microcontroladores
 

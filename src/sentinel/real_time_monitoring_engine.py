@@ -1,3 +1,5 @@
+from datetime import datetime
+from sentinel.metadata_registrator import MetadataRegistrator
 import threading
 import time
 import traceback
@@ -27,6 +29,7 @@ class RealTimeMonitoringEngine:
     on_exception: Callable[[Exception], None] | None
     logger: Logger | None
     stream_buffers: dict[str, VideoStreamBuffer] | None
+    metadata_registrator: MetadataRegistrator
 
     def __init__(
         self,
@@ -34,6 +37,7 @@ class RealTimeMonitoringEngine:
         max_processed_fps: int,
         frame_processor: FrameProcessor,
         detection_evaluators: list[BaseDetectionEvaluator],
+        metadata_registrator: MetadataRegistrator,
         on_exception: Callable[[Exception], None] | None = None,
         logger: Logger | None = None,
         stream_buffers: dict[str, VideoStreamBuffer] | None = None,
@@ -43,9 +47,10 @@ class RealTimeMonitoringEngine:
         self.max_process_time_per_frame_seconds = 1 / max_processed_fps
         self.frame_processor = frame_processor
         self.detection_evaluators = detection_evaluators
-        self.on_exception = on_exception
+        self.metadata_registrator = metadata_registrator
         self.logger = logger
         self.stream_buffers = stream_buffers
+        self.on_exception = on_exception
 
     def monitor(
         self,
@@ -77,9 +82,14 @@ class RealTimeMonitoringEngine:
 
                 self.video_capture = CameraVideoCapture(video_source=self.video_source)
 
+
                 while self.video_capture.is_connected and not is_stopped_event.is_set():
                     process_time_start = time.perf_counter()
                     frame = self.video_capture.read_latest()
+
+                    if self.metadata_registrator.get_frame_width() is None: self.metadata_registrator.register_frame_width(frame.shape[1])
+                    if self.metadata_registrator.get_frame_height() is None: self.metadata_registrator.register_frame_height(frame.shape[0])
+
 
                     detections = self.frame_processor.process(frame)
 
@@ -105,6 +115,11 @@ class RealTimeMonitoringEngine:
                         - total_process_time_seconds
                     )
 
+                    is_detected = any(evaluator.is_object_currently_detected for evaluator in self.detection_evaluators)
+
+                    self.metadata_registrator.register_frame_process_time(total_process_time_seconds)
+                    self.metadata_registrator.register_is_detected(is_detected)
+                    
                     if not is_running_event.is_set():
                         is_running_event.set()
                         is_retrying_event.clear()
